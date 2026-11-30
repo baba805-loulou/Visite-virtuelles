@@ -430,7 +430,11 @@ function vEmpty(){return `<div class="head"><div><h1>Bienvenue dans votre outil 
  <div class="card"><div class="consigne">L'outil est vide au départ : c'est vous qui créez vos groupes, votre calendrier, votre progression et vos évaluations.</div>
  <div class="row">${isAdmin()?`<button class="btn p" onclick="go('nouveau')">➕ Créer un groupe</button><button class="btn" onclick="loadDemo()">🧪 Charger le groupe de démonstration</button>`:'<span class="empty">Seul l\'administrateur peut créer un groupe.</span>'}<button class="btn" onclick="importFile()">📂 Ouvrir un fichier de suivi</button></div></div>`}
 
-function nextSeance(g){return seancesOf(g).find(s=>!s.done)}
+function nextSeance(g){const l=seancesOf(g);return l.find(s=>!s.done&&s.enCours)||l.find(s=>!s.done)}
+function seanceEnCours(id){const s=D.seances.find(x=>x.id===id);
+ modal(`<h2>${seanceCode(s)} · séance en cours</h2><label class="f">Date de début de la séance</label><input type="date" id="dd" value="${s.enCours||today()}"><div class="hint">La séance reste « en cours » jusqu'à ce que vous cliquiez « Séance faite ».</div>${s.enCours?'<div style="margin-top:12px"><button class="btn s" id="rm">Retirer « en cours »</button></div>':""}`,bg=>{
+  s.enCours=bg.querySelector("#dd").value||today();save("Séance en cours depuis le "+fdate(s.enCours));render()},"Valider",{init:bg=>{const r=bg.querySelector("#rm");if(r)r.onclick=()=>{delete s.enCours;save("Séance remise à venir");bg.remove();render()}}})}
+function seanceEtat(s){return s.done?`Faite le ${fdate(s.done.date)}${s.enCours&&s.enCours!==s.done.date?` (commencée le ${fdate(s.enCours)})`:""}`:s.enCours?`En cours depuis le ${fdate(s.enCours)}`:"À venir"}
 function docsBlock(s){const docs=s.docs||[];const by=t=>docs.filter(d=>(d.type||"support")===t);
  const one=d=>`<a class="doc" href="${h(d.url)}" target="_blank" rel="noopener"><i>${DOC_ICONS[d.kind]||"📄"}</i><div>${h(d.label||d.kind)}<span>Ouvrir</span></div></a>`;
  const blk=(t,cls,extra="")=>`<div class="dg ${cls}"><div class="dgh">${t==="support"?"📚":t==="synthese"?"🧩":"🔒"} ${DOC_TYPES[t]} ${extra}</div>${by(t).length?`<div class="docs">${by(t).map(one).join("")}</div>`:`<div class="empty">Aucun document fléché${isAdmin()?" (à ajouter dans la séance)":""}.</div>`}</div>`;
@@ -438,15 +442,15 @@ function docsBlock(s){const docs=s.docs||[];const by=t=>docs.filter(d=>(d.type||
 function vAccueil(g){
  const s=nextSeance(g);const al=alertsFor(g);const st=studentsOf(g);const cs=stageOf(g,today());const nb=g.calendar?g.calendar.length:0;
  const evs=s?D.evals.filter(e=>e.seanceId===s.id):[];const evComps=[...new Set(evs.flatMap(e=>e.ex.flatMap(x=>x.comps||[])))];
- return `<div class="head"><div><h1>${s?"Prochaine séance":"Accueil"}</h1><div class="sub">${h(g.name)} · ${g.kind==="division"?"Division":"Section"} · ${hasCal(g)?`Stage ${cs||"—"} sur ${nb||memberGroups(g)[0].calendar.length}`:"calendrier non saisi"}</div></div></div>
+ return `<div class="head"><div><h1>${s?(s.enCours?"Séance en cours":"Prochaine séance"):"Accueil"}</h1><div class="sub">${h(g.name)} · ${g.kind==="division"?"Division":"Section"} · ${hasCal(g)?`Stage ${cs||"—"} sur ${nb||memberGroups(g)[0].calendar.length}`:"calendrier non saisi"}</div></div></div>
  <div class="grid2"><div>
- <div class="card next"><div class="lbl">Séance proposée</div>
+ <div class="card next"><div class="lbl">${s&&s.enCours?"Séance en cours depuis le "+fdate(s.enCours):"Séance proposée"}</div>
  ${s?`<h2>${seanceCode(s)} <small>· ${h(s.titre)}</small></h2>
   <div style="margin:6px 0 2px"><b style="font-size:12.5px;color:var(--mut)">Compétences vues :</b> ${(s.comps||[]).map(c=>`<span class="tag v" title="${h(compName(c,g))}">${keyLabel(c)} ${h(compName(c,g))}</span>`).join("")||'<span class="empty">aucune cochée</span>'}</div>
   <div><b style="font-size:12.5px;color:var(--mut)">Compétences évaluées :</b> ${evComps.map(c=>`<span class="tag e">${keyLabel(c)}</span>`).join("")||'<span class="empty">aucune évaluation liée</span>'}</div>
   ${(s.savoirs||[]).length?`<div><b style="font-size:12.5px;color:var(--mut)">Savoirs associés :</b> ${savTags(s.savoirs,g)}</div>`:""}
   ${docsBlock(s)}
-  <div class="row" style="margin-top:12px"><button class="btn p" onclick="seanceFaite('${s.id}')">✓ Séance faite</button><button class="btn" onclick="go('seance','${s.id}')">Ouvrir la séance</button><button class="btn" onclick="go('progression')">Choisir une autre séance</button></div>`
+  <div class="row" style="margin-top:12px">${s.enCours?"":`<button class="btn g" onclick="seanceEnCours('${s.id}')">▶ Séance en cours</button>`}<button class="btn p" onclick="seanceFaite('${s.id}')">✓ Séance faite</button><button class="btn" onclick="go('seance','${s.id}')">Ouvrir la séance</button><button class="btn" onclick="go('progression')">Choisir une autre séance</button></div>`
  :`<div class="empty" style="font-size:15px">${seancesOf(g).length?"Toutes les séances de la progression sont faites. 🎉":"Aucune séance dans la progression."}</div>${isAdmin()?`<div class="row" style="margin-top:10px"><button class="btn p" onclick="go('progression')">📅 Construire ma progression</button></div>`:""}`}
  </div>
  <div class="card"><div class="lbl">Progression du groupe</div>${timeline(g)}</div>
@@ -465,7 +469,7 @@ function timeline(g){const ss=related(g).flatMap(seancesOf);if(!ss.length)return
 
 function seanceFaite(id){const s=D.seances.find(x=>x.id===id);const g=G(s.gid);const st=studentsOf(g);
  modal(`<h2>${seanceCode(s)} · séance faite</h2><div class="consigne">Tous les apprentis sont présents par défaut. Cochez seulement les <b>absents</b>.</div>
- <label class="f">Date de la séance</label><input type="date" id="dt" value="${s.done?s.done.date:today()}">
+ ${s.enCours?`<div class="hint">Commencée le ${fdate(s.enCours)}</div>`:""}<label class="f">Date${s.enCours?" de fin":""} de la séance</label><input type="date" id="dt" value="${s.done?s.done.date:today()}">
  <label class="f">Absents</label>${st.map(x=>`<label class="cbx"><input type="checkbox" value="${x.id}" ${s.done&&(s.done.absents||[]).includes(x.id)?"checked":""}> ${stName(x)}</label>`).join("")||'<div class="empty">Aucun apprenti</div>'}
  <div class="hint">Les compétences de la séance seront comptées comme « vues » pour les présents. Pour les absents, elles passent dans leur rattrapage.</div>`,bg=>{
   s.done={date:bg.querySelector("#dt").value||today(),absents:[...bg.querySelectorAll("input[type=checkbox]:checked")].map(i=>i.value)};save("Séance enregistrée");render()},"Valider")}
@@ -473,9 +477,9 @@ function seanceFaite(id){const s=D.seances.find(x=>x.id===id);const g=G(s.gid);c
 function vProgression(g){const ss=seancesOf(g);
  return `<div class="head"><div><h1>Progression</h1><div class="sub">${h(g.name)} · ${ss.length} séances · l'outil propose toujours la prochaine séance non faite</div></div>
  <div class="row">${isAdmin()?`<button class="btn p" onclick="editSeance()">➕ Ajouter une séance</button><button class="btn" onclick="copyProg()">⧉ Reprendre une progression</button>`:""}</div></div>
- <div class="consigne">Une séance = un numéro (S-01, S-02…) et une partie : <b>D</b> division ou <b>S</b> section. Cochez les compétences <b>vues</b> pendant la séance et fléchez vos documents (liens OneDrive). La date est enregistrée quand vous cliquez « Séance faite ».</div>
- <div class="tw"><table><tr><th>Code</th><th>Titre</th><th>Compétences vues</th><th>Docs</th><th>Faite le</th><th></th></tr>
- ${ss.map(s=>`<tr><td><b>${seanceCode(s)}</b></td><td>${h(s.titre)}</td><td>${(s.comps||[]).map(c=>`<span class="tag v">${keyLabel(c)}</span>`).join("")}</td><td class="c">${(s.docs||[]).length}</td><td>${s.done?fdate(s.done.date)+` <span class="hint">(stage ${stageOf(g,s.done.date)||"—"})</span>`:'<span class="hint">à venir</span>'}</td>
+ <div class="consigne">Une séance = un numéro (S-01, S-02…) et une partie : <b>D</b> division ou <b>S</b> section. Cochez les compétences <b>vues</b> pendant la séance et fléchez vos documents (liens OneDrive). Cliquez « Séance en cours » pour noter la date de début, puis « Séance faite » à la fin.</div>
+ <div class="tw"><table><tr><th>Code</th><th>Titre</th><th>Compétences vues</th><th>Docs</th><th>Date</th><th></th></tr>
+ ${ss.map(s=>`<tr><td><b>${seanceCode(s)}</b></td><td>${h(s.titre)}</td><td>${(s.comps||[]).map(c=>`<span class="tag v">${keyLabel(c)}</span>`).join("")}</td><td class="c">${(s.docs||[]).length}</td><td>${s.done?fdate(s.done.date)+` <span class="hint">(stage ${stageOf(g,s.done.date)||"—"})</span>`+(s.enCours&&s.enCours!==s.done.date?`<div class="hint">commencée le ${fdate(s.enCours)}</div>`:""):s.enCours?`<span class="pill s2">▶ en cours depuis le ${fdate(s.enCours)}</span>`:'<span class="hint">à venir</span>'}</td>
  <td style="white-space:nowrap"><button class="btn s" onclick="go('seance','${s.id}')">Ouvrir</button> ${isAdmin()?`<button class="btn s" onclick="moveSeance('${s.id}',-1)">↑</button><button class="btn s" onclick="moveSeance('${s.id}',1)">↓</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">Aucune séance. Cliquez « Ajouter une séance ».</td></tr>`}</table></div>`}
 function moveSeance(id,d){const g=cur();const ss=seancesOf(g);const i=ss.findIndex(s=>s.id===id);const j=i+d;if(j<0||j>=ss.length)return;const t=ss[i].ordre;ss[i].ordre=ss[j].ordre;ss[j].ordre=t;save();render()}
 function compChecks(g,sel,name){const list=compList(g);const sl=new Set(sel||[]);
@@ -494,8 +498,8 @@ function editSeance(id){const g=cur();const s=id?D.seances.find(x=>x.id===id):nu
   o.num=+bg.querySelector("#num").value||1;o.part=bg.querySelector("#part").value;o.titre=t;o.comps=[...bg.querySelectorAll("input[name=cv]:checked")].map(i=>i.value);o.savoirs=[...bg.querySelectorAll("input[name=sv]:checked")].map(i=>i.value);
   if(!s)D.seances.push(o);save("Séance enregistrée");S.view="seance";S.param=o.id;render()})}
 function vSeance(g){const s=D.seances.find(x=>x.id===S.param);if(!s)return vProgression(g);const evs=D.evals.filter(e=>e.seanceId===s.id);
- return `<div class="head"><div><h1>${seanceCode(s)} · ${h(s.titre)}</h1><div class="sub">${s.done?`Faite le ${fdate(s.done.date)} · ${(s.done.absents||[]).length} absent(s)`:"À venir"}</div></div>
- <div class="row"><button class="btn p" onclick="seanceFaite('${s.id}')">✓ ${s.done?"Modifier la date / les absents":"Séance faite"}</button>${s.done&&isAdmin()?`<button class="btn" onclick="undoFaite('${s.id}')">Annuler « faite »</button>`:""}${isAdmin()?`<button class="btn" onclick="editSeance('${s.id}')">✎ Modifier</button><button class="btn" onclick="dupSeance('${s.id}')">⧉ Copier vers un autre groupe</button>`:""}</div></div>
+ return `<div class="head"><div><h1>${seanceCode(s)} · ${h(s.titre)}</h1><div class="sub">${seanceEtat(s)}${s.done?` · ${(s.done.absents||[]).length} absent(s)`:""}</div></div>
+ <div class="row">${s.done?"":`<button class="btn g" onclick="seanceEnCours('${s.id}')">▶ ${s.enCours?"Date de début / retirer « en cours »":"Séance en cours"}</button>`}<button class="btn p" onclick="seanceFaite('${s.id}')">✓ ${s.done?"Modifier la date / les absents":"Séance faite"}</button>${s.done&&isAdmin()?`<button class="btn" onclick="undoFaite('${s.id}')">Annuler « faite »</button>`:""}${isAdmin()?`<button class="btn" onclick="editSeance('${s.id}')">✎ Modifier</button><button class="btn" onclick="dupSeance('${s.id}')">⧉ Copier vers un autre groupe</button>`:""}</div></div>
  <div class="card"><div class="lbl">Compétences</div><div><b style="font-size:13px">Vues :</b> ${(s.comps||[]).map(c=>`<span class="tag v">${keyLabel(c)} ${h(compName(c,g))}</span>`).join("")||'<span class="empty">aucune</span>'}</div>
  <div style="margin-top:6px"><b style="font-size:13px">Évaluées :</b> ${[...new Set(evs.flatMap(e=>e.ex.flatMap(x=>x.comps||[])))].map(c=>`<span class="tag e">${keyLabel(c)}</span>`).join("")||'<span class="empty">aucune évaluation liée</span>'}</div>
  <div style="margin-top:6px"><b style="font-size:13px">Savoirs associés :</b> ${savTags(s.savoirs,g)||'<span class="empty">aucun</span>'}</div></div>
