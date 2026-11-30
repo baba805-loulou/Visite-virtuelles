@@ -404,7 +404,7 @@ function renderSideFoot(){const el=document.getElementById("sidefoot");if(!el)re
 function lockNow(){ROLE=null;renderLock()}
 document.addEventListener("click",()=>{if(S.ddOpen){S.ddOpen=false;renderSide()}});
 function toast(t){const d=document.createElement("div");d.className="ok-msg";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-function modal(html,onOk,okLbl="Enregistrer",opts={}){const bg=document.createElement("div");bg.className="modal-bg";bg.innerHTML=`<div class="modal">${html}<div class="acts"><button class="btn" data-x>Annuler</button>${onOk?`<button class="btn p" data-ok>${okLbl}</button>`:""}</div></div>`;document.body.appendChild(bg);
+function modal(html,onOk,okLbl="Enregistrer",opts={}){const bg=document.createElement("div");bg.className="modal-bg";bg.innerHTML=`<div class="modal">${html}<div class="acts"><button class="btn" data-x>${onOk?"Annuler":"Fermer"}</button>${onOk?`<button class="btn p" data-ok>${okLbl}</button>`:""}</div></div>`;document.body.appendChild(bg);
  bg.querySelector("[data-x]").onclick=()=>bg.remove();if(onOk)bg.querySelector("[data-ok]").onclick=()=>{if(onOk(bg)!==false)bg.remove()};if(opts.init)opts.init(bg);return bg}
 function stName(s){return `${h(s.prenom)} ${h(s.nom)}`}
 function initials(s){return ((s.prenom||"?")[0]+(s.nom||"?")[0]).toUpperCase()}
@@ -629,7 +629,7 @@ function decide(e,sid){const s=findStudent(sid);const r=e.res[sid];const g=cur()
  <div class="hint" style="margin-top:8px">Pour saisir le rattrapage, décochez « Absent » et tapez les points.</div>`,bg=>{const v=(bg.querySelector("input[name=d]:checked")||{}).value;if(!v){alert("Choisissez une option.");return false}r.abs=v;if(v==="stage")r.reportStage=+bg.querySelector("#rs").value;else delete r.reportStage;save("Décision enregistrée");render()},"Valider")}
 
 function vGroupe(g){const all=studentsOf(g,true);
- return `<div class="head"><div><h1>Mon groupe</h1><div class="sub">${h(g.name)} · ${all.filter(s=>s.actif!==false).length} apprentis actifs</div></div>
+ return `<div class="head"><div><h1>Mon groupe</h1><div class="sub">${h(g.name)} · ${all.filter(s=>s.actif!==false).length} apprentis actifs</div><div class="sub">Référentiel : ${metiersOf(g).map(m=>`<b>${h(refLabel(m))}</b> <a href="#" onclick="showRef('${m}');return false">voir</a>`).join(" · ")}</div></div>
  <div class="row">${isAdmin()&&g.kind!=="division"?`<button class="btn p" onclick="addStudents()">➕ Ajouter des apprentis</button>`:""}<button class="btn" onclick="exportCSV()">⬇ Exporter les notes (Excel)</button>${isAdmin()?`<button class="btn" onclick="groupSettings()">⚙ Réglages du groupe</button>`:""}</div></div>
  ${g.kind==="division"?`<div class="consigne">Division composée de : ${memberGroups(g).map(m=>`<b>${h(m.name)}</b>`).join(", ")||"aucun groupe"}. Les apprentis s'ajoutent dans leur groupe métier.</div>`:""}
  <div class="tw"><table><tr><th>Apprenti</th><th>Métier</th><th>Niveau moyen</th><th class="c">Acquises</th><th class="c">Moyenne /20</th><th></th></tr>
@@ -745,12 +745,25 @@ function createGroup(){const k=document.getElementById("g_k").value;const n=docu
  if(k==="division"){g.members=[...document.querySelectorAll("input[name=mem]:checked")].map(i=>i.value);if(!g.members.length){alert("Cochez au moins un groupe métier.");return}}
  else{g.metier=document.getElementById("g_m").value;document.getElementById("g_l").value.split(/\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const p=l.split(/[;\t,]/).map(x=>x.trim());g.students.push({id:uid(),nom:p[0],prenom:p[1]||"",actif:true,entree:today()})})}
  D.groups.push(g);S.gid=g.id;save("Groupe créé");go("calendrier")}
+function refLabel(m){return (REF[m]||{}).nom||m}
+/* Consultation d'un référentiel : compétences et savoirs associés */
+function showRef(m){const r=REF[m];if(!r)return;const sv=SAV[m];
+ const comps=r.comps.map(([c,n,f])=>`<tr><td><b>${c}</b></td><td>${h(n)}</td><td>${f?'<span class="tag v">étude</span>':'<span class="hint">atelier</span>'}</td></tr>`).join("");
+ const savs=sv?Object.entries(sv.groupes).map(([G,t])=>`<tr><td colspan="3" style="background:#faf8f4"><b>${G}</b> ${h(t)}</td></tr>`+sv.list.filter(x=>x[0].split(".")[0]===G).map(([c,n])=>`<tr><td><b>${c}</b></td><td colspan="2">${h(n)}</td></tr>`).join("")).join(""):"";
+ modal(`<h2>Référentiel · ${h(r.nom)}</h2><div class="consigne">Liste utilisée par l'outil pour ce métier. « étude » = proposée en tête de liste quand vous cochez les compétences d'une séance ou d'une évaluation.</div>
+ <h3>Compétences (${r.comps.length})</h3><div class="tw"><table>${comps}</table></div>
+ ${sv?`<h3 style="margin-top:14px">Savoirs associés (${sv.list.length})</h3><div class="tw"><table>${savs}</table></div>`:""}`,null)}
 function groupSettings(){const g=cur();const sec=D.groups.filter(x=>x.kind!=="division"&&x.id!==g.id);
  modal(`<h2>Réglages du groupe</h2><label class="f">Nom du groupe</label><input type="text" id="n" value="${h(g.name)}">
+ <label class="f">Référentiel assigné</label>${g.kind==="division"?`<div class="hint">${metiersOf(g).map(m=>h(refLabel(m))).join(" + ")} : il vient des groupes métier réunis. Pour le corriger, ouvrez les réglages du groupe métier concerné.</div>`:`<div class="row"><select id="refm" style="flex:1">${Object.keys(REF).map(m=>`<option value="${m}" ${(g.metier||"MIS")===m?"selected":""}>${h(refLabel(m))}</option>`).join("")}</select><button class="btn s" id="refv">Voir</button></div><div class="hint">En cas d'erreur à la création du groupe, choisissez le bon référentiel puis Enregistrer.</div>`}
  ${g.kind==="division"?`<label class="f">Groupes réunis</label>${sec.map(x=>`<label class="cbx"><input type="checkbox" name="mem" value="${x.id}" ${(g.members||[]).includes(x.id)?"checked":""}> ${h(x.name)}</label>`).join("")}`:""}
  <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><b>Fin d'année</b><div class="hint">Passer le groupe en ${g.annee===1?"2e":"année suivante"} : mêmes jeunes, tout l'historique conservé. Le nom est mis à jour (1re → 2e année).</div><button class="btn s n" id="pass" style="margin-top:6px">⏭ Passer à l'année suivante</button></div>
  <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button class="btn s" id="arch">${g.archive?"Désarchiver":"🗄 Archiver le groupe"}</button> <button class="btn s danger" id="del">🗑 Supprimer le groupe</button><div class="hint">Archiver : le groupe disparaît du sélecteur, ses bilans restent. Supprimer : tout est effacé.</div></div>`,bg=>{
+  const rm=bg.querySelector("#refm");if(rm&&rm.value!==(g.metier||"MIS")){const used=D.seances.some(x=>related(g).some(y=>y.id===x.gid)&&((x.comps||[]).length||(x.savoirs||[]).length))||D.evals.some(e=>related(g).some(y=>y.id===e.gid));
+   if(!confirm("Changer le référentiel de « "+g.name+" » : "+refLabel(g.metier||"MIS")+" → "+refLabel(rm.value)+" ?"+(used?"\n\nAttention : les compétences et savoirs déjà cochés dans les séances et évaluations gardent leur code. Un même code n'a pas forcément le même sens dans l'autre métier : vérifiez vos séances et évaluations après le changement.":"")))return false;
+   g.metier=rm.value;g.diplome=(METIERS[rm.value]||{}).dip||g.diplome}
   g.name=bg.querySelector("#n").value.trim()||g.name;if(g.kind==="division")g.members=[...bg.querySelectorAll("input[name=mem]:checked")].map(i=>i.value);save("Groupe mis à jour");render()},"Enregistrer",{init:bg=>{
+  const rv=bg.querySelector("#refv");if(rv)rv.onclick=()=>showRef(bg.querySelector("#refm").value);
   bg.querySelector("#pass").onclick=()=>{if(!confirm("Passer « "+g.name+" » à l'année suivante ?"))return;g.annee=(g.annee||1)+1;g.name=g.name.replace(/1(re|ère|ere) année/i,"2e année").replace(/1A\b/,"2A");if(!/2e année/.test(g.name)&&g.annee===2)g.name+=" · 2e année";g.calendar=[];g.remed={nextAt:D.settings.pointEvery,ajourn:0,hist:(g.remed||{}).hist||[]};save("Groupe passé en "+g.annee+"e année : saisissez le nouveau calendrier");bg.remove();go("calendrier")};
   bg.querySelector("#arch").onclick=()=>{g.archive=!g.archive;save(g.archive?"Groupe archivé":"Groupe désarchivé");bg.remove();if(g.archive){S.gid=(D.groups.find(x=>!x.archive)||{}).id||null}go("accueil")};
   bg.querySelector("#del").onclick=()=>{if(!confirm("Supprimer définitivement « "+g.name+" », ses séances, évaluations et notes ?"))return;D.seances=D.seances.filter(s=>s.gid!==g.id);D.evals=D.evals.filter(e=>e.gid!==g.id);D.groups=D.groups.filter(x=>x.id!==g.id);D.groups.forEach(x=>{if(x.members)x.members=x.members.filter(m=>m!==g.id)});S.gid=(D.groups[0]||{}).id||null;save("Groupe supprimé");bg.remove();go("accueil")}}})}
