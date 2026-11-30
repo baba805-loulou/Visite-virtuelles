@@ -78,7 +78,7 @@ h1{font-size:24px}h2{font-size:19px;margin-bottom:6px}h3{font-size:16px;margin-b
 .chip{min-width:58px;border-radius:8px;overflow:hidden;border:1px solid var(--line);font-size:11px;text-align:center;background:#fff}
 .chip .n{font-weight:800;padding:3px 4px;background:#f3f0ea}
 .chip .hv{display:flex}.chip .hv div{flex:1;padding:3px 2px;font-weight:700}
-.st-ok{background:var(--green);color:#fff}.st-wait{background:#f6c58f;color:#6b3a07}.st-todo{background:#ece7de;color:#8a8276}.st-cur{outline:3px solid #f3c7bb}
+.st-ok{background:var(--green);color:#fff}.st-wait{background:#f6c58f;color:#6b3a07}.st-todo{background:#ece7de;color:#8a8276}.st-cur{box-shadow:inset 0 0 0 3px #e0896f}.st-run{background:#fde3a7;color:#7a4b00;font-weight:800;box-shadow:inset 0 -4px 0 #e0a21b}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:middle}
 th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;background:#faf8f4}
@@ -462,10 +462,10 @@ function timeline(g){const ss=related(g).flatMap(seancesOf);if(!ss.length)return
  const byNum={};ss.forEach(s=>{(byNum[s.num]=byNum[s.num]||{})[s.part]=s});
  const nxt=nextSeance(g);const nxs=related(g).map(nextSeance).filter(Boolean).map(x=>x.id);
  const cell=(s)=>{if(!s)return `<div style="background:#f6f4f0;color:#c9c2b6">·</div>`;const evs=D.evals.filter(e=>e.seanceId===s.id);let cls="st-todo",lbl="○";
-  if(s.done){cls="st-ok";lbl="✓";if(evs.some(e=>e.statut==="faite")){cls="st-wait";lbl="!"}}
-  return `<div class="${cls} ${nxs.includes(s.id)?"st-cur":""}" title="${seanceCode(s)} ${h(s.titre)}${s.done?" · faite le "+fdate(s.done.date):""}" onclick="go('seance','${s.id}')" style="cursor:pointer">${s.part}${lbl}</div>`};
+  if(s.done){cls="st-ok";lbl="✓";if(evs.some(e=>e.statut==="faite")){cls="st-wait";lbl="!"}}else if(s.enCours){cls="st-run";lbl="▶"}
+  return `<div class="${cls} ${nxs.includes(s.id)&&!s.enCours?"st-cur":""}" title="${seanceCode(s)} ${h(s.titre)} · ${seanceEtat(s).toLowerCase()}" onclick="go('seance','${s.id}')" style="cursor:pointer">${s.part}${lbl}</div>`};
  return `<div class="timeline">${Object.keys(byNum).sort((a,b)=>a-b).map(n=>`<div class="chip"><div class="n">S-${String(n).padStart(2,"0")}</div><div class="hv">${cell(byNum[n].D)}${cell(byNum[n].S)}</div></div>`).join("")}</div>
- <div class="legend">✓ faite · ! faite, évaluation à corriger · ○ à venir · D = division, S = section · cliquez pour ouvrir</div>`}
+ <div class="legend">✓ faite · ! faite, évaluation à corriger · <b style="background:#fde3a7;color:#7a4b00;padding:0 4px;border-radius:4px">▶</b> en cours · ○ à venir · case encadrée = prochaine séance · D = division, S = section · cliquez pour ouvrir</div>`}
 
 function seanceFaite(id){const s=D.seances.find(x=>x.id===id);const g=G(s.gid);const st=studentsOf(g);
  modal(`<h2>${seanceCode(s)} · séance faite</h2><div class="consigne">Tous les apprentis sont présents par défaut. Cochez seulement les <b>absents</b>.</div>
