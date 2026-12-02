@@ -368,7 +368,7 @@ function alertsFor(g){
     else if(r.abs==="stage"&&calOK&&cs>=(+r.reportStage||0))out.push({k:"absent",cls:"a-b",ic:"🚪",t:`${st.prenom} ${st.nom} : rattrapage prévu (${e.titre})`,d:`Reporté au stage ${r.reportStage}`,act:`go('saisie','${e.id}')`,btn:"Saisir"})})}
  });
  // séances faites dont l'évaluation existe dans un autre groupe (même numéro de séance) mais pas encore ici
- related(g).flatMap(seancesOf).filter(x=>x.done&&!D.evals.some(e=>e.seanceId===x.id)).forEach(x=>{const m=evalModel(x);if(m)out.push({k:"afaire",cls:"a-o",ic:"✏️",t:`Évaluation à faire : ${m.titre}`,d:`${seanceCode(x)} faite le ${fdate(x.done.date)}, évaluation pas encore passée`,act:`evalFromModel('${m.id}','${x.id}')`,btn:"Ouvrir l'évaluation"})});
+ related(g).flatMap(seancesOf).filter(x=>x.done&&!D.evals.some(e=>e.seanceId===x.id)).forEach(x=>{const m=evalModel(x);out.push({k:"afaire",cls:"a-o",ic:"✏️",t:`Évaluation à faire : ${m?m.titre:x.titre}`,d:`${seanceCode(x)} faite le ${fdate(x.done.date)}, évaluation pas encore passée`,act:m?`evalFromModel('${m.id}','${x.id}')`:`evalNewFor('${x.id}')`,btn:"Ouvrir l'évaluation"})});
  // absences répétées
  studentsOf(g).forEach(st=>{let n=0;D.evals.filter(e=>groupsOfStudent(st).some(x=>x.id===e.gid)).forEach(e=>{const r=(e.res||{})[st.id];if(r&&r.absent)n++});
   D.seances.filter(s=>groupsOfStudent(st).some(x=>x.id===s.gid)&&s.done&&(s.done.absents||[]).includes(st.id)).forEach(()=>n++);
@@ -575,6 +575,7 @@ function evalFromModel(eid,sid){const e=D.evals.find(y=>y.id===eid),x=D.seances.
  const ex=e.ex.map(q=>{const k=convKeys(q.comps,src,tg,compList);lost+=k.lost;return {id:uid(),label:q.label,bareme:q.bareme,comps:k.keys}});const es=convKeys(e.savoirs,src,tg,savList);lost+=es.lost;
  const n={id:uid(),gid:tg.id,seanceId:x.id,titre:e.titre,type:e.type,date:"",statut:"a_faire",ex,savoirs:es.keys,res:{},log:[]};D.evals.push(n);S.gid=tg.id;save("Évaluation créée pour "+tg.name+" (copie sans notes)");
  if(lost)setTimeout(()=>alert(lost+" compétence(s) ou savoir(s) n'ont pas d'équivalent dans le métier de ce groupe : vérifiez l'évaluation (✎)."),300);go("saisie",n.id)}
+function evalNewFor(sid){const x=D.seances.find(y=>y.id===sid);if(!x)return;S.gid=x.gid;newEval(sid);if(S.draft&&!S.draft.titre){S.draft.titre=x.titre;render()}}
 function seanceComps(id){const s=id?D.seances.find(x=>x.id===id):null;return s?[...(s.comps||[])]:[]}
 function newEval(seanceId){const g=cur();const e={id:uid(),gid:g.id,seanceId:seanceId||null,titre:"",type:"sommative",date:today(),statut:"a_faire",ex:[{id:uid(),label:"Exercice 1",bareme:5,comps:seanceComps(seanceId)}],res:{},log:[],isNew:true};S.draft=e;go("evaledit","__draft")}
 function vEvalEdit(g){const e=S.param==="__draft"?S.draft:D.evals.find(x=>x.id===S.param);if(!e)return vEvals(g);const ss=seancesOf(g);
