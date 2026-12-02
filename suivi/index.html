@@ -367,8 +367,6 @@ function alertsFor(g){
     if(!r.abs)out.push({k:"absent",cls:"a-b",ic:"🚪",t:`${st.prenom} ${st.nom} absent(e) : ${e.titre}`,d:"À rattraper : reporter ou annuler l'évaluation",act:`go('saisie','${e.id}')`,btn:"Décider"});
     else if(r.abs==="stage"&&calOK&&cs>=(+r.reportStage||0))out.push({k:"absent",cls:"a-b",ic:"🚪",t:`${st.prenom} ${st.nom} : rattrapage prévu (${e.titre})`,d:`Reporté au stage ${r.reportStage}`,act:`go('saisie','${e.id}')`,btn:"Saisir"})})}
  });
- // séances faites sans évaluation
- related(g).flatMap(seancesOf).filter(x=>x.done&&!D.evals.some(e=>e.seanceId===x.id)).forEach(x=>out.push({k:"noeval",cls:"a-o",ic:"✏️",t:`Aucune évaluation créée : ${seanceCode(x)} ${x.titre}`,d:`Séance faite le ${fdate(x.done.date)}`,act:isAdmin()?`S.gid='${x.gid}';newEval('${x.id}')`:`S.gid='${x.gid}';go('seance','${x.id}')`,btn:isAdmin()?"Créer l'évaluation":"Ouvrir la séance"}));
  // absences répétées
  studentsOf(g).forEach(st=>{let n=0;D.evals.filter(e=>groupsOfStudent(st).some(x=>x.id===e.gid)).forEach(e=>{const r=(e.res||{})[st.id];if(r&&r.absent)n++});
   D.seances.filter(s=>groupsOfStudent(st).some(x=>x.id===s.gid)&&s.done&&(s.done.absents||[]).includes(st.id)).forEach(()=>n++);
