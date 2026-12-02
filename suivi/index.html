@@ -359,6 +359,7 @@ function barColor(p){return p===null?"#ccc":p*100>=D.settings.seuil?"var(--green
 function alertsFor(g){
  const out=[];const cs=stageOf(g,today());const calOK=hasCal(g);
  related(g).flatMap(evalsOf).forEach(e=>{
+  if(e.statut==="a_faire"&&e.seanceId){const se=D.seances.find(x=>x.id===e.seanceId);if(se&&se.done)out.push({k:"afaire",cls:"a-o",ic:"✏️",t:`Évaluation à faire : ${e.titre}`,d:`${seanceCode(se)} faite le ${fdate(se.done.date)}, évaluation pas encore passée`,act:`go('saisie','${e.id}')`,btn:"Ouvrir l'évaluation"})}
   if(e.statut==="faite"){const es=stageOf(g,e.date||today());const late=calOK?cs>es:((Date.now()-new Date((e.date||today())+"T12:00").getTime())/864e5>14);
    if(late)out.push({k:"corriger",cls:"a-o",ic:"📝",t:`${e.titre} à corriger`,d:`Faite le ${fdate(e.date)}${calOK?" (stage "+es+")":""}`,act:`go('saisie','${e.id}')`,btn:"Saisir les notes"})}
   if(e.statut==="corrigee"||e.statut==="faite"){
