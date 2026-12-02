@@ -186,7 +186,7 @@ const SAV = {CM:{groupes:{"S0": "Enjeux énergétiques et environnementaux", "S1
 const METIERS = {MIS:{label:"MIS",color:"#1f5fa8",dip:"CAP"},CV:{label:"CV",color:"#7A4FA0",dip:"CAP"},ZI:{label:"ZI",color:"#5F7A8A",dip:"CS"},CM:{label:"CM",color:"#B07A2A",dip:"BP"}};
 const dipOf=g=>g.diplome||((METIERS[g.metier||(memberGroups(g)[0]||{}).metier]||{}).dip)||"CAP";
 const DOC_TYPES = {support:"Supports pédagogiques",synthese:"Fiches synthèse",formateur:"Formateur"};
-const DOC_ICONS = {"Dossier apprenant":"📘","Ressources":"📎","Planches":"🗺️","Maquette":"🧱","Visite virtuelle":"🥽","Évaluation":"✏️","Fiche synthèse":"🧩","Corrigé":"🔒","Autre":"📄"};
+const DOC_ICONS = {"Dossier apprenant":"📘","Ressources":"📎","Planches":"🗺️","Maquette":"🧱","Visite virtuelle":"🥽","Évaluation":"✏️","Fiche synthèse":"🧩","Corrigé":"🔒","Fiche séquence":"📋","Autre":"📄"};
 const EVAL_TYPES = {diagnostique:"Diagnostique (positionnement, non notée)",formative:"Formative (fait progresser, non notée)",sommative:"Sommative (compte dans la note)"};
 const STATE_LBL = ["Pas vue","Vue","En cours","Acquise"];
 const STATE_ICO = [0,1,2,3].map(i=>`<i class="q q${i}"></i>`);
