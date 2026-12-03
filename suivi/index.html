@@ -190,6 +190,7 @@ function domList(){return DOMAINES.concat(((D.settings||{}).domaines||[]).filter
 function domSelect(id,val){const l=domList();const v=val||"Étude de construction";return `<select id="${id}" onchange="this.nextElementSibling.style.display=this.value==='__autre'?'block':'none';if(this.value==='__autre')this.nextElementSibling.focus()">${l.map(x=>`<option ${x===v?"selected":""}>${h(x)}</option>`).join("")}<option value="__autre">Autre… (créer un domaine)</option></select><input type="text" id="${id}_o" placeholder="Nom du nouveau domaine (ex. Histoire-géographie, PSE, Anglais…)" style="display:none;margin-top:6px">`}
 function domRead(root,id){const sel=root.querySelector("#"+id);if(!sel)return null;if(sel.value!=="__autre")return sel.value;const n=root.querySelector("#"+id+"_o").value.trim().replace(/\s+/g," ");if(!n){alert("Écrivez le nom du nouveau domaine.");return false}
  const ex=domList().find(x=>x.toLowerCase()===n.toLowerCase());if(ex)return ex;D.settings.domaines=(D.settings.domaines||[]).concat(n);return n}
+const mLbl=m=>(METIERS[m]||{}).label||m;
 const dipOf=g=>g.diplome||((METIERS[g.metier||(memberGroups(g)[0]||{}).metier]||{}).dip)||"CAP";
 const DOC_TYPES = {support:"Supports pédagogiques",synthese:"Fiches synthèse",formateur:"Formateur"};
 const DOC_ICONS = {"Dossier apprenant":"📘","Ressources":"📎","Planches":"🗺️","Maquette":"🧱","Visite virtuelle":"🥽","Évaluation":"✏️","Fiche synthèse":"🧩","Corrigé":"🔒","Fiche séquence":"📋","Autre":"📄"};
@@ -283,7 +284,7 @@ function related(g){if(g.kind==="division")return [g,...memberGroups(g)];return 
 const SHARED_BY={MIS:["C1.1","C1.2","C2.1","C2.2","C2.3","C3.2","C4.1"],CV:["C1.1","C1.2","C2.1","C2.2","C2.3","C3.2","C4.1"],ZI:["C1.1","C1.2","C3.2"],CM:[]};
 const SHARED=[...new Set(Object.values(SHARED_BY).flat())];
 function normKey(k,m){if(k.includes(":")){const [km,c]=k.split(":");return km===(m||"MIS")?c:null}return k}
-function keyLabel(k){return k.includes(":")?k.replace(":"," "):k}
+function keyLabel(k){return k.includes(":")?mLbl(k.split(":")[0])+" "+k.split(":")[1]:k}
 function savListM(m){return SAV[m]?SAV[m].list:[]}
 /* Savoirs d'un groupe : division mixte → clés préfixées par métier (ex. "MIS:S4.1") */
 function savList(g){const ms=metiersOf(g);if(ms.length===1)return savListM(ms[0]).map(x=>[x[0],x[1],ms[0]]);
@@ -331,13 +332,14 @@ function evalStudentPct(e,sid){ // {note20, comps:{code:pct}, total}
  return {note20:tot?got/tot*20:0,comps:cp,complete:e.ex.every(x=>r.sc&&r.sc[x.id]!==undefined&&r.sc[x.id]!=="")}
 }
 function studentEvalPoints(st){ // liste des résultats pris en compte
- const gs=groupsOfStudent(st).map(g=>g.id);const evs=D.evals.filter(e=>gs.includes(e.gid)&&e.statut==="corrigee");
+ const sets=[{ids:groupsOfStudent(st).map(g=>g.id),metier:st.metier||"MIS",cur:true}].concat(prevSets(st));const setOf=e=>sets.find(x=>x.ids.includes(e.gid));
+ const evs=D.evals.filter(e=>setOf(e)&&e.statut==="corrigee");
  const out=[];const remByOrig={};
  evs.filter(e=>e.remOf).forEach(e=>{const p=evalStudentPct(e,st.id);if(p)(remByOrig[e.remOf]=remByOrig[e.remOf]||[]).push({e,p})});
  evs.filter(e=>!e.remOf).forEach(e=>{const r=(e.res||{})[st.id];let p=evalStudentPct(e,st.id);let from=e;const rems=remByOrig[e.id]||[];
   if(r&&r.absent&&r.abs==="annule")return;
   rems.forEach(x=>{if(!p||x.p.note20>p.note20){p=x.p;from=x.e}});
-  if(p){const nc={};for(const k in p.comps){const c=normKey(k,st.metier);if(c)nc[c]=p.comps[k]}p=Object.assign({},p,{comps:nc})}
+  if(p){const so=setOf(e);const nc={};for(const k in p.comps){let c=normKey(k,so.metier);if(c&&!so.cur)c=eqCode(c,so.metier,st.metier||"MIS");if(c)nc[c]=p.comps[k]}p=Object.assign({},p,{comps:nc})}
   if(!p)return;out.push({e,from,p,date:from.date||e.date,stage:stageOf(G(e.gid),from.date||e.date||today())})});
  return out}
 function compStates(st,g){
@@ -346,6 +348,7 @@ function compStates(st,g){
  const gs=groupsOfStudent(st).map(x=>x.id);
  const seen={},missed={};
  D.seances.filter(s=>gs.includes(s.gid)&&s.done&&!(st.entree&&s.done.date<st.entree)).forEach(s=>{const abs=(s.done.absents||[]).includes(st.id);(s.comps||[]).map(k=>normKey(k,st.metier)).filter(Boolean).forEach(c=>{if(abs)missed[c]=(missed[c]||[]).concat(s);else seen[c]=true})});
+ prevSets(st).forEach(ps=>D.seances.filter(s=>ps.ids.includes(s.gid)&&s.done&&!(ps.p.entree&&s.done.date<ps.p.entree)&&!(s.done.date>ps.p.date)&&!(s.done.absents||[]).includes(st.id)).forEach(s=>(s.comps||[]).map(k=>eqCode(normKey(k,ps.metier),ps.metier,st.metier||"MIS")).filter(Boolean).forEach(c=>seen[c]=true)));
  list.forEach(([code])=>{
   const p=pts.filter(x=>x.e.type!=="diagnostique"&&x.p.comps[code]!==undefined).sort((a,b)=>(a.date||"")<(b.date||"")?-1:1);
   const diag=pts.filter(x=>x.e.type==="diagnostique"&&x.p.comps[code]!==undefined).map(x=>x.p.comps[code]);
@@ -385,7 +388,7 @@ function remedSeances(st,g){const c=compStates(st,g);const m=st.metier||"MIS";co
  compListM(m).forEach(([code])=>{const x=c[code];if(!x||x.state===3)return;
   if(x.mean!==null&&x.mean*100<D.settings.seuil)weak.push({code,why:"niveau "+pct(x.mean)+" %",pts:x.pts});
   else if(x.state<2&&x.missed.length)weak.push({code,why:"absent en séance",pts:x.pts})});
- const ss=gs.flatMap(seancesOf).filter(x=>x.done);const has=(x,code)=>(x.comps||[]).some(k=>normKey(k,m)===code)||D.evals.some(e=>e.seanceId===x.id&&(e.ex||[]).some(q=>(q.comps||[]).some(k=>normKey(k,m)===code)));
+ const ss=gs.concat(prevSets(st).flatMap(x=>x.ids).map(G).filter(Boolean)).flatMap(seancesOf).filter(x=>x.done);const has=(x,code)=>(x.comps||[]).some(k=>normKey(k,m)===code)||D.evals.some(e=>e.seanceId===x.id&&(e.ex||[]).some(q=>(q.comps||[]).some(k=>normKey(k,m)===code)));
  const reussi=(x,w)=>{const l=(w.pts||[]).filter(q=>q.e.seanceId===x.id);return l.length>0&&l.every(q=>q.p.comps[w.code]*100>=D.settings.seuil)};
  const rate=(x,w)=>{const l=(w.pts||[]).filter(q=>q.e.seanceId===x.id);return l.length>0&&l.reduce((a,q)=>a+q.p.comps[w.code],0)/l.length*100<D.settings.seuil};const absent=(x,w)=>(x.done.absents||[]).includes(st.id)&&has(x,w.code);
  const out=[];ss.forEach(x=>{const cs=weak.filter(w=>rate(x,w)||absent(x,w));if(cs.length)out.push({s:x,g:G(x.gid),comps:cs})});
@@ -410,22 +413,22 @@ function start(){S.view="accueil";if(!S.gid||!G(S.gid))S.gid=(D.groups.find(g=>!
  render()}
 function toggleSide(){document.getElementById("side").classList.toggle("open")}
 function go(v,p){S.view=v;S.param=p===undefined?null:p;S.ddOpen=false;document.getElementById("side")&&document.getElementById("side").classList.remove("open");render();window.scrollTo(0,0)}
-function render(){renderSide();const m=document.getElementById("main");const g=cur();
+function render(){applyCustomRefs();renderSide();const m=document.getElementById("main");const g=cur();
  if(!g&&!["groupes","reglages","nouveau"].includes(S.view)){m.innerHTML=vEmpty();return}
  const V={accueil:vAccueil,progression:vProgression,seance:vSeance,evals:vEvals,evaledit:vEvalEdit,saisie:vSaisie,groupe:vGroupe,eleve:vEleve,grille:vGrille,remed:vRemed,bilans:vBilans,reglages:vReglages,groupes:vGroupes,nouveau:vNouveau,calendrier:vCalendrier}[S.view]||vAccueil;
  m.innerHTML=V(g);if(S.after){const f=S.after;S.after=null;f()}}
 function renderSide(){const g=cur();const el=document.getElementById("side");if(!el)return;
  const groups=D.groups.filter(x=>!x.archive);
  const icon=x=>x.kind==="division"?"🏗️":"🔧";
- const dd=S.ddOpen?`<div class="dd" onclick="event.stopPropagation()">${["CAP","BP","CS"].map(dp=>{const gl=groups.filter(x=>dipOf(x)===dp);return gl.length?`<div class="h">${dp}</div>`+gl.map(x=>`<div class="it ${g&&x.id===g.id?"on":""}" onclick="S.gid='${x.id}';go('accueil')">${icon(x)} ${h(x.name)}<span>${x.kind==="division"?"division":"section"}</span></div>`).join(""):""}).join("")||'<div class="it" style="color:var(--mut)">Aucun groupe</div>'}
+ const dd=S.ddOpen?`<div class="dd" onclick="event.stopPropagation()">${dipList().map(dp=>{const gl=groups.filter(x=>dipOf(x)===dp);return gl.length?`<div class="h">${dp}</div>`+gl.map(x=>`<div class="it ${g&&x.id===g.id?"on":""}" onclick="S.gid='${x.id}';go('accueil')">${icon(x)} ${h(x.name)}<span>${x.kind==="division"?"division":"section"}</span></div>`).join(""):""}).join("")||'<div class="it" style="color:var(--mut)">Aucun groupe</div>'}
  ${isAdmin()?`<div class="it add" onclick="go('nouveau')">➕ Nouveau groupe</div>`:""}<div class="it" onclick="go('groupes')">🧭 Tous mes groupes</div></div>`:"";
  const nav=[["accueil","🏠","Accueil"],["progression","📅","Progression"],["evals","✏️","Évaluations"],["groupe","👥","Mon groupe"],["grille","🧩","Compétences"],["remed","🔁","Remédiations"],["bilans","📄","Bilans"],["calendrier","🗓️","Calendrier"],["reglages","⚙️","Réglages"]];
  el.innerHTML=`<div class="logo"><div class="m">${houseSvg()}</div><div><b>Au p'tit pédago</b><span>Suivi des apprentis</span></div></div>
- <div class="sel" onclick="S.ddOpen=!S.ddOpen;renderSide();event.stopPropagation()"><div class="cur">${g?icon(g):"➕"}<div>${g?h(g.name):"Choisir un groupe"}<small>${g?(g.kind==="division"?dipOf(g)+" "+metiersOf(g).join("+")+" · division · ":dipOf(g)+" "+(g.metier||"MIS")+" · section · ")+studentsOf(g).length+" apprentis":"ou en créer un"}</small></div><span class="chev">${S.ddOpen?"▴":"▾"}</span></div>${dd}</div>
+ <div class="sel" onclick="S.ddOpen=!S.ddOpen;renderSide();event.stopPropagation()"><div class="cur">${g?icon(g):"➕"}<div>${g?h(g.name):"Choisir un groupe"}<small>${g?(g.kind==="division"?dipOf(g)+" "+metiersOf(g).map(mLbl).join("+")+" · division · ":dipOf(g)+" "+mLbl(g.metier||"MIS")+" · section · ")+studentsOf(g).length+" apprentis":"ou en créer un"}</small></div><span class="chev">${S.ddOpen?"▴":"▾"}</span></div>${dd}</div>
  <nav>${nav.map(([v,i,l])=>`<a class="${S.view===v||(v==="evals"&&["evaledit","saisie"].includes(S.view))||(v==="progression"&&S.view==="seance")||(v==="groupe"&&S.view==="eleve")?"on":""} ${!g&&!["reglages"].includes(v)?"off":""} ${v==="reglages"&&!isAdmin()?"off":""} ${v==="calendrier"&&!isAdmin()?"off":""}" onclick="go('${v}')"><span class="ic">${i}</span>${l}</a>`).join("")}</nav>
  <div class="side-foot" id="sidefoot"></div>`;renderSideFoot()}
 function renderSideFoot(){const el=document.getElementById("sidefoot");if(!el)return;const u=D.updated?new Date(D.updated).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"jamais";
- el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version du 03/12 (1)</div>`}
+ el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version du 03/12 (2)</div>`}
 function lockNow(){ROLE=null;renderLock()}
 document.addEventListener("click",()=>{if(S.ddOpen){S.ddOpen=false;renderSide()}});
 function toast(t){const d=document.createElement("div");d.className="ok-msg";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
@@ -527,7 +530,7 @@ function dupSeance(id){const s=D.seances.find(x=>x.id===id);const src=G(s.gid);c
  if(!others.length){alert("Aucun autre groupe : créez d'abord le groupe de destination.");return}
  const evs=D.evals.filter(e=>e.seanceId===s.id&&!e.remOf);
  modal(`<h2>Copier ${seanceCode(s)} · ${h(s.titre)}</h2><div class="consigne">La séance est copiée avec son titre, ses compétences vues, ses savoirs associés et ses documents fléchés. Elle arrive « à venir » à la fin de la progression du groupe choisi. Rien n'est copié des jeunes ni des notes.</div>
- <label class="f">Vers le(s) groupe(s)</label>${others.map(x=>`<label class="cbx"><input type="checkbox" name="dg" value="${x.id}"> ${h(x.name)} <span class="hint">(${dipOf(x)} ${metiersOf(x).join("+")} · ${x.kind==="division"?"division":"section"})</span></label>`).join("")}
+ <label class="f">Vers le(s) groupe(s)</label>${others.map(x=>`<label class="cbx"><input type="checkbox" name="dg" value="${x.id}"> ${h(x.name)} <span class="hint">(${dipOf(x)} ${metiersOf(x).map(mLbl).join("+")} · ${x.kind==="division"?"division":"section"})</span></label>`).join("")}
  ${evs.length?`<label class="cbx" style="margin-top:10px"><input type="checkbox" id="dev" checked> Copier aussi ${evs.length>1?"les "+evs.length+" évaluations liées":"l'évaluation liée"} (exercices, barèmes, compétences), sans les notes</label>`:""}`,bg=>{
   const ids=[...bg.querySelectorAll("input[name=dg]:checked")].map(i=>i.value);if(!ids.length){alert("Cochez au moins un groupe.");return false}
   const withE=evs.length&&bg.querySelector("#dev").checked;let lost=0;
@@ -567,7 +570,7 @@ function copyEval(id){const e=D.evals.find(x=>x.id===id);const src=G(e.gid);cons
  const others=D.groups.filter(x=>x.id!==src.id&&!x.archive);if(!others.length){alert("Aucun autre groupe.");return}
  const opts=tg=>{const ss=seancesOf(tg);const m=se?ss.find(x=>x.num===se.num&&x.part===se.part)||ss.find(x=>x.num===se.num):null;return `<option value="">— sans séance —</option>`+ss.map(x=>`<option value="${x.id}" ${m&&m.id===x.id?"selected":""}>${seanceCode(x)} · ${h(x.titre)}</option>`).join("")};
  modal(`<h2>Copier « ${h(e.titre)} »</h2><div class="consigne">L'évaluation est copiée avec ses exercices, barèmes, compétences et savoirs associés, <b>sans les notes</b>. Elle arrive « à faire » dans le groupe choisi, rattachée à la séance indiquée.</div>
- ${others.map(x=>`<div class="ex"><label class="cbx"><input type="checkbox" name="cg" value="${x.id}"> <b>${h(x.name)}</b> <span class="hint">(${dipOf(x)} ${metiersOf(x).join("+")})</span></label><label class="f" style="margin-top:4px">Rattacher à la séance</label><select data-g="${x.id}">${opts(x)}</select></div>`).join("")}`,bg=>{
+ ${others.map(x=>`<div class="ex"><label class="cbx"><input type="checkbox" name="cg" value="${x.id}"> <b>${h(x.name)}</b> <span class="hint">(${dipOf(x)} ${metiersOf(x).map(mLbl).join("+")})</span></label><label class="f" style="margin-top:4px">Rattacher à la séance</label><select data-g="${x.id}">${opts(x)}</select></div>`).join("")}`,bg=>{
   const ids=[...bg.querySelectorAll("input[name=cg]:checked")].map(i=>i.value);if(!ids.length){alert("Cochez au moins un groupe.");return false}let lost=0;
   ids.forEach(gid=>{const tg=G(gid);const sid=bg.querySelector(`select[data-g="${gid}"]`).value||null;
    const ex=e.ex.map(x=>{const k=convKeys(x.comps,src,tg,compList);lost+=k.lost;return {id:uid(),label:x.label,bareme:x.bareme,comps:k.keys}});const es=convKeys(e.savoirs,src,tg,savList);lost+=es.lost;
@@ -682,17 +685,18 @@ function addStudents(){const g=cur();modal(`<h2>Ajouter des apprentis</h2><div c
  const lines=bg.querySelector("#lst").value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
  lines.forEach(l=>{const p=l.split(/[;\t,]/).map(x=>x.trim());if(!p[0])return;g.students.push({id:uid(),nom:p[0],prenom:p[1]||"",actif:true,entree:today()});n++});save(n+" apprenti(s) ajouté(s)");render()},"Ajouter")}
 function vEleve(g){const s=findStudent(S.param);if(!s)return vGroupe(g);const c=compStates(s,g);const n=studentNotes(s);const p=progressPct(c);
- const gs=groupsOfStudent(s).map(x=>x.id);const evs=D.evals.filter(e=>gs.includes(e.gid)).sort(byDate);
+ const gs=groupsOfStudent(s).map(x=>x.id).concat(prevSets(s).flatMap(x=>x.ids));const evs=D.evals.filter(e=>gs.includes(e.gid)&&(groupsOfStudent(s).some(x=>x.id===e.gid)||(e.res||{})[s.id])).sort(byDate);
  const diag=evs.filter(e=>e.type==="diagnostique"&&e.statut==="corrigee");
  const absS=D.seances.filter(x=>gs.includes(x.gid)&&x.done&&(x.done.absents||[]).includes(s.id));
- return `<div class="head"><div><h1>${stName(s)}</h1><div class="sub">${h(s.metier||"")} · ${groupsOfStudent(s).map(x=>h(x.name)).join(" · ")}${s.actif===false?" · sorti(e) le "+fdate(s.sortie):""}</div></div>
- <div class="row"><button class="btn n" onclick="window.print()">🖨 Imprimer le bilan</button>${isAdmin()?`<button class="btn" onclick="editStudent('${s.id}')">✎ Modifier / sortir / effacer</button>`:""}</div></div>
+ return `<div class="head"><div><h1>${stName(s)}</h1><div class="sub">${h(mLbl(s.metier||""))} · ${groupsOfStudent(s).map(x=>h(x.name)).join(" · ")}${s.actif===false?" · sorti(e) le "+fdate(s.sortie):""}</div></div>
+ <div class="row"><button class="btn n" onclick="window.print()">🖨 Imprimer le bilan</button>${isAdmin()?`<button class="btn" onclick="transferStudent('${s.id}')">⇄ Transférer vers un autre groupe</button><button class="btn" onclick="editStudent('${s.id}')">✎ Modifier / sortir / effacer</button>`:""}</div></div>
  <div class="only-print"><h2>Bilan individuel · ${new Date().toLocaleDateString("fr-FR")}</h2></div>
  <div class="card"><div class="row" style="gap:24px"><div><div class="lbl">Niveau moyen</div><b style="font-size:22px">${p===null?"—":pct(p)+" %"}</b></div><div><div class="lbl">Compétences acquises</div><b style="font-size:22px">${Object.values(c).filter(x=>x.state===3).length} / ${Object.keys(c).length}</b></div><div><div class="lbl">Moyenne (sommatives)</div><b style="font-size:22px">${n.moy===null?"—":(Math.round(n.moy*10)/10).toString().replace(".",",")+" /20"}</b></div></div>
  ${diag.length?`<div class="hint" style="margin-top:8px">Positionnement d'entrée : ${diag.map(e=>{const x=evalStudentPct(e,s.id);const rr=(e.res||{})[s.id];return h(e.titre)+" : "+(x?pct(x.note20/20)+" %":rr&&rr.absent?"absent":"non passé")}).join(" · ")}</div>`:""}</div>
  <div class="card"><div class="lbl">Compétences</div><div class="tw" style="border:0"><table><tr><th>Compétence</th><th>État</th><th>Niveau (${D.settings.nbEvals} dernières)</th><th class="c">Évaluations</th><th>Positionnement</th></tr>
  ${compListM(s.metier).map(([code,nm,f])=>{const x=c[code];if(!f&&x.state===0)return "";return `<tr><td><b>${code}</b> ${h(nm)}${x.missed.length?`<div class="hint">⚠ absent à ${x.missed.map(seanceCode).join(", ")} : à rattraper</div>`:""}</td><td>${pill(x)}</td><td>${x.mean===null?"—":`<div class="row" style="gap:6px"><div class="bar" style="width:80px"><i style="width:${pct(x.mean)}%;background:${barColor(x.mean)}"></i></div>${pct(x.mean)} %</div>`}</td><td class="c">${x.n}</td><td>${x.diag===null?"—":pct(x.diag)+" %"}</td></tr>`}).join("")}</table></div>
  <div class="legend">${STATE_ICO[0]} Pas vue · ${STATE_ICO[1]} Vue en séance · ${STATE_ICO[2]} En cours · ${STATE_ICO[3]} Acquise (au moins ${D.settings.nbEvals} évaluations à ${D.settings.nbEvals} stages différents, moyenne ≥ ${D.settings.seuil} %) · « à confirmer » = bon niveau mais pas encore assez d'évaluations · « fragile » = était acquise, en baisse</div></div>
+ ${prevCard(s)}
  <div class="card"><div class="lbl">Séances à proposer en remédiation</div><div class="hint" style="margin-bottom:6px">Séances dont il a raté l'évaluation sur une compétence non acquise (sous ${D.settings.seuil} %), ou séances manquées pour absence.</div>${remedSeancesHTML(s,g)}</div>
  ${(()=>{const sv=savStates(s);const l=Object.values(sv);if(!l.length)return "";const vus=l.filter(x=>x.vu),aR=l.filter(x=>!x.vu&&x.manque.length);
   return `<div class="card"><div class="lbl">Savoirs associés vus · ${vus.length} / ${l.length}</div>${vus.length?`<table><tr><th>Savoir associé</th><th>Vu le</th><th class="c">Évaluations</th></tr>${vus.map(x=>`<tr><td><b>${x.code}</b> ${h(x.nom)}</td><td>${fdate(x.vu)}</td><td class="c">${x.eval||"—"}</td></tr>`).join("")}</table>`:'<div class="empty">Aucun savoir associé vu pour l\'instant.</div>'}
@@ -774,14 +778,14 @@ function calSave(){const g=cur();calRead();g.calendar.sort((a,b)=>(a.debut||"z")
 
 function vGroupes(){const groups=D.groups;
  return `<div class="head"><div><h1>Mes groupes</h1><div class="sub">Choisissez un groupe, ou créez-en un.</div></div>${isAdmin()?`<button class="btn p" onclick="go('nouveau')">➕ Nouveau groupe</button>`:""}</div>
- <div class="card"><div class="lbl">Groupes</div><table>${groups.map(x=>`<tr style="${x.archive?"opacity:.5":""}"><td>${x.kind==="division"?"🏗️":"🔧"} <b>${h(x.name)}</b><div class="hint">${x.kind==="division"?"Division · "+memberGroups(x).map(m=>h(m.name)).join(", "):"Section · "+dipOf(x)+" "+h(x.metier)} · ${studentsOf(x).length} apprentis${x.archive?" · archivé":""}</div></td><td style="text-align:right"><button class="btn s p" onclick="S.gid='${x.id}';go('accueil')">Ouvrir</button></td></tr>`).join("")||'<tr><td class="empty">Aucun groupe.</td></tr>'}</table>
+ <div class="card"><div class="lbl">Groupes</div><table>${groups.map(x=>`<tr style="${x.archive?"opacity:.5":""}"><td>${x.kind==="division"?"🏗️":"🔧"} <b>${h(x.name)}</b><div class="hint">${x.kind==="division"?"Division · "+memberGroups(x).map(m=>h(m.name)).join(", "):"Section · "+dipOf(x)+" "+h(mLbl(x.metier))} · ${studentsOf(x).length} apprentis${x.archive?" · archivé":""}</div></td><td style="text-align:right"><button class="btn s p" onclick="S.gid='${x.id}';go('accueil')">Ouvrir</button></td></tr>`).join("")||'<tr><td class="empty">Aucun groupe.</td></tr>'}</table>
  <div class="hint" style="margin-top:8px">Les BP, les CS et les autres métiers CAP apparaîtront ici quand leurs référentiels seront ajoutés.</div></div>`}
 function vNouveau(){if(!isAdmin())return vGroupes();const sec=D.groups.filter(x=>x.kind!=="division");
- S.after=()=>{const k=document.getElementById("g_k");const upd=()=>{document.getElementById("g_mem").style.display=k.value==="division"?"block":"none";document.getElementById("g_met").style.display=k.value==="division"?"none":"block"};k.onchange=upd;upd();const dS=document.getElementById("g_d"),mS=document.getElementById("g_m");const fill=()=>{mS.innerHTML=Object.entries(REF).filter(([m])=>(METIERS[m]||{}).dip===dS.value).map(([m,r])=>`<option value="${m}">${m} · ${h(r.nom.replace(/^(CAP|BP|CS) /,""))}</option>`).join("")};dS.onchange=fill;fill()};
+ S.after=()=>{const k=document.getElementById("g_k");const upd=()=>{document.getElementById("g_mem").style.display=k.value==="division"?"block":"none";document.getElementById("g_met").style.display=k.value==="division"?"none":"block"};k.onchange=upd;upd();const dS=document.getElementById("g_d"),mS=document.getElementById("g_m");const fill=()=>{mS.innerHTML=Object.entries(REF).filter(([m])=>(METIERS[m]||{}).dip===dS.value).map(([m,r])=>`<option value="${m}">${h(mLbl(m))} · ${h(r.custom?r.nom:r.nom.replace(/^(CAP|BP|CS) /,""))}</option>`).join("")};dS.onchange=fill;fill()};
  return `<div class="head"><div><h1>Nouveau groupe</h1><div class="sub">4 étapes courtes</div></div></div>
- <div class="card"><label class="f">① Diplôme et type</label><div class="row"><select id="g_d" style="flex:1"><option value="CAP">CAP</option><option value="BP">BP (brevet professionnel)</option><option value="CS">CS (certificat de spécialisation)</option></select><select id="g_k" style="flex:1"><option value="metier">Groupe métier (section)</option><option value="division">Division (plusieurs groupes réunis)</option></select></div>
+ <div class="card"><label class="f">① Diplôme et type</label><div class="row"><select id="g_d" style="flex:1">${dipList().map(d=>`<option value="${h(d)}">${h(DIP_LBL[d]||d)}</option>`).join("")}</select><select id="g_k" style="flex:1"><option value="metier">Groupe métier (section)</option><option value="division">Division (plusieurs groupes réunis)</option></select></div>
  <label class="f">Matière / domaine</label>${domSelect("g_dom",D.settings.domaineDefaut)}<label class="cbx" style="margin-top:4px"><input type="checkbox" id="g_domdef"> <span class="hint">Proposer ce domaine par défaut pour mes prochains groupes</span></label>
- <div id="g_met"><label class="f">Métier</label><select id="g_m"></select><div class="hint">Phase de test : CAP MIS, CAP Couvreur, BP Carreleur mosaïste et CS Zingueur. Les autres métiers s'ajouteront avec leurs référentiels.</div></div>
+ <div id="g_met"><label class="f">Métier</label><select id="g_m"></select><div class="hint">Référentiels intégrés : CAP MIS, CAP Couvreur, BP Carreleur mosaïste, CS Zingueur. Pour une autre formation ou matière : Réglages → « Créer mon référentiel ».</div></div>
  <div id="g_mem"><label class="f">Groupes réunis dans la division</label>${sec.map(x=>`<label class="cbx"><input type="checkbox" name="mem" value="${x.id}"> ${h(x.name)}</label>`).join("")||'<div class="empty">Créez d\'abord vos groupes métier, puis la division.</div>'}</div>
  <label class="f">② Nom du groupe et année</label><div class="row"><input type="text" id="g_n" placeholder="ex. Groupe 1 · 1re année MIS" style="flex:2"><select id="g_a" style="flex:1"><option value="1">1re année</option><option value="2">2e année</option></select></div>
  <div id="g_st"><label class="f">③ Les apprentis (facultatif, possible plus tard)</label><textarea id="g_l" placeholder="DUPONT ; Léa&#10;MARTIN ; Tom"></textarea><div class="hint">Un apprenti par ligne : Nom ; Prénom. Pour une division, les apprentis viennent des groupes cochés.</div></div>
@@ -818,6 +822,68 @@ function groupSettings(){const g=cur();const sec=D.groups.filter(x=>x.kind!=="di
   bg.querySelector("#arch").onclick=()=>{g.archive=!g.archive;save(g.archive?"Groupe archivé":"Groupe désarchivé");bg.remove();if(g.archive){S.gid=(D.groups.find(x=>!x.archive)||{}).id||null}go("accueil")};
   bg.querySelector("#del").onclick=()=>{if(!confirm("Supprimer définitivement « "+g.name+" », ses séances, évaluations et notes ?"))return;D.seances=D.seances.filter(s=>s.gid!==g.id);D.evals=D.evals.filter(e=>e.gid!==g.id);D.groups=D.groups.filter(x=>x.id!==g.id);D.groups.forEach(x=>{if(x.members)x.members=x.members.filter(m=>m!==g.id)});S.gid=(D.groups[0]||{}).id||null;save("Groupe supprimé");bg.remove();go("accueil")}}})}
 
+/* ===================== Référentiels créés par le formateur ===================== */
+const BUILTIN_REFS=Object.keys(REF);
+function applyCustomRefs(){const R=(D.settings&&D.settings.refs)||{};
+ Object.keys(REF).forEach(k=>{if(!BUILTIN_REFS.includes(k)&&!R[k]){delete REF[k];delete SAV[k];delete METIERS[k];delete SHARED_BY[k]}});
+ Object.entries(R).forEach(([k,r])=>{REF[k]={nom:r.nom,comps:r.comps||[],custom:true};SAV[k]={groupes:(r.sav||{}).groupes||{},list:(r.sav||{}).list||[]};METIERS[k]={label:r.label||k,color:r.color||"#3D7A5A",dip:r.dip||"Autre"};SHARED_BY[k]=[]})}
+function dipList(){return [...new Set(["CAP","BP","CS"].concat(Object.values(METIERS).map(m=>m.dip)))]}
+const DIP_LBL={CAP:"CAP",BP:"BP (brevet professionnel)",CS:"CS (certificat de spécialisation)"};
+function parseLines(t){return (t||"").split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s*[;\t]\s*/);if(p.length<2){const m=l.match(/^(\S+)\s+[-–:]?\s*(.+)$/);return m?[m[1],m[2]]:[l,""]}return p})}
+function refToText(r){return {c:(r.comps||[]).map(c=>`${c[0]} ; ${c[1]} ; ${c[2]?"étude":"atelier"}`).join("\n"),s:Object.entries((r.sav||{}).groupes||{}).map(([k,v])=>`${k} ; ${v}`).concat(((r.sav||{}).list||[]).map(x=>`${x[0]} ; ${x[1]}`)).join("\n")}}
+function editRef(key){const R=D.settings.refs=D.settings.refs||{};const r=key?R[key]:{nom:"",dip:"CAP",comps:[],sav:{groupes:{},list:[]}};const tx=refToText(r);
+ const dips=dipList();
+ modal(`<h2>${key?"Modifier":"Créer"} mon référentiel</h2><div class="consigne">Copiez les lignes depuis le PDF du référentiel ou depuis un tableau Excel, puis collez-les. <b>Une ligne par compétence</b> : code ; intitulé ; étude ou atelier (facultatif, « étude » par défaut). Le point-virgule ou la tabulation (colonnes Excel) séparent les colonnes.</div>
+ <label class="f">Nom du référentiel</label><input type="text" id="rn" value="${h(r.nom)}" placeholder="ex. CAP Électricien, Mathématiques CAP">
+ <div class="row"><div style="flex:1"><label class="f">Diplôme</label><select id="rd">${dips.map(d=>`<option ${d===r.dip?"selected":""}>${h(d)}</option>`).join("")}<option value="__autre">Autre…</option></select><input type="text" id="rd_o" placeholder="ex. Bac pro, Titre pro" style="display:none;margin-top:6px"></div>
+ <div style="flex:1"><label class="f">Sigle court</label><input type="text" id="rl" maxlength="6" value="${h(r.label||"")}" placeholder="ex. ELEC"></div></div>
+ <label class="f">Compétences</label><textarea id="rc" rows="8" placeholder="C1.1 ; Collecter les informations ; étude&#10;C3.2 ; Réaliser une installation ; atelier">${h(tx.c)}</textarea>
+ <label class="f">Savoirs associés (facultatif)</label><textarea id="rs" rows="6" placeholder="S1 ; Le secteur du bâtiment&#10;S1.1 ; Les entreprises&#10;S1.2 ; Les intervenants">${h(tx.s)}</textarea>
+ <div class="hint">Une ligne sans point dans le code (S1, S2…) donne le titre d'un groupe de savoirs.</div>
+ <div id="rprev" class="hint" style="margin-top:8px"></div>`,bg=>{
+  const nom=bg.querySelector("#rn").value.trim();if(!nom){alert("Donnez un nom au référentiel.");return false}
+  let dip=bg.querySelector("#rd").value;if(dip==="__autre"){dip=bg.querySelector("#rd_o").value.trim();if(!dip){alert("Écrivez le diplôme.");return false}}
+  const comps=parseLines(bg.querySelector("#rc").value).filter(p=>p[0]&&p[1]).map(p=>[p[0],p[1],/^(a|atelier|0|non)$/i.test(p[2]||"")?0:1]);
+  if(!comps.length){alert("Collez au moins une compétence : code ; intitulé.");return false}
+  const dup=comps.map(c=>c[0]).filter((c,i,a)=>a.indexOf(c)!==i);if(dup.length){alert("Codes en double : "+[...new Set(dup)].join(", "));return false}
+  const groupes={},list=[];parseLines(bg.querySelector("#rs").value).filter(p=>p[0]&&p[1]).forEach(p=>{if(p[0].includes("."))list.push([p[0],p[1]]);else groupes[p[0]]=p[1]});
+  const k=key||("U"+(Object.keys(R).length+1)+uid().slice(0,3).toUpperCase());
+  R[k]={nom,dip,label:(bg.querySelector("#rl").value.trim()||nom.split(/\s+/).pop().slice(0,5)).toUpperCase(),color:r.color||["#3D7A5A","#8A4F7D","#2F6F8F","#9A6B1F","#5B5FA8"][Object.keys(R).length%5],comps,sav:{groupes,list}};
+  applyCustomRefs();save(key?"Référentiel mis à jour":"Référentiel créé : choisissez-le à la création d'un groupe");render()},"Enregistrer",{init:bg=>{
+  const rd=bg.querySelector("#rd");rd.onchange=()=>{bg.querySelector("#rd_o").style.display=rd.value==="__autre"?"block":"none"};
+  const pv=()=>{const c=parseLines(bg.querySelector("#rc").value).filter(p=>p[0]&&p[1]);const s=parseLines(bg.querySelector("#rs").value).filter(p=>p[0]&&p[1]&&p[0].includes("."));bg.querySelector("#rprev").innerHTML=`Lu : <b>${c.length}</b> compétence(s), <b>${s.length}</b> savoir(s) associé(s).`+(c.length?` Première : ${h(c[0][0])} · ${h(c[0][1])}`:"")};
+  bg.querySelector("#rc").oninput=pv;bg.querySelector("#rs").oninput=pv;pv()}})}
+function refUsed(k){return D.groups.some(g=>g.metier===k)}
+function delRef(k){if(refUsed(k)){alert("Ce référentiel est utilisé par un groupe : changez d'abord le référentiel du groupe (⚙ Réglages du groupe).");return}if(!confirm("Supprimer le référentiel « "+D.settings.refs[k].nom+" » ?"))return;delete D.settings.refs[k];applyCustomRefs();save("Référentiel supprimé");render()}
+function exportRef(k){const r=D.settings.refs[k];const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({type:"aupp-referentiel",version:1,ref:r},null,1)],{type:"application/json"}));a.download="Referentiel_"+r.nom.replace(/[^\w-]+/g,"_")+".json";a.click()}
+function importRef(){const i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.onchange=()=>{const f=i.files[0];if(!f)return;f.text().then(t=>{let o;try{o=JSON.parse(t)}catch(e){alert("Fichier illisible.");return}
+ if(!o||o.type!=="aupp-referentiel"||!o.ref||!Array.isArray(o.ref.comps)){alert("Ce fichier n'est pas un référentiel exporté depuis l'outil.");return}
+ const R=D.settings.refs=D.settings.refs||{};const r=o.ref;r.comps=r.comps.filter(c=>Array.isArray(c)&&c[0]&&c[1]).map(c=>[String(c[0]),String(c[1]),c[2]?1:0]);
+ const k="U"+(Object.keys(R).length+1)+uid().slice(0,3).toUpperCase();R[k]={nom:String(r.nom||"Référentiel importé"),dip:String(r.dip||"Autre"),label:String(r.label||"REF").slice(0,6),color:r.color||"#3D7A5A",comps:r.comps,sav:{groupes:(r.sav||{}).groupes||{},list:((r.sav||{}).list||[]).filter(x=>Array.isArray(x)&&x[0])}};
+ applyCustomRefs();save("Référentiel importé : "+R[k].nom);render()})};i.click()}
+function refsCard(){const R=D.settings.refs||{};const l=Object.entries(R);
+ return `<div class="card"><div class="lbl">Mes référentiels</div><div class="hint" style="margin-bottom:8px">Référentiels intégrés : ${BUILTIN_REFS.map(k=>h(REF[k].nom)).join(", ")}. Pour une autre formation ou une autre matière, créez le vôtre en collant les compétences et les savoirs associés.</div>
+ ${l.length?`<table><tr><th>Référentiel</th><th>Diplôme</th><th class="c">Compétences</th><th class="c">Savoirs</th><th></th></tr>${l.map(([k,r])=>`<tr><td><b>${h(r.nom)}</b> <span class="hint">${h(r.label||"")}${refUsed(k)?" · utilisé":""}</span></td><td>${h(r.dip)}</td><td class="c">${r.comps.length}</td><td class="c">${((r.sav||{}).list||[]).length}</td><td style="white-space:nowrap"><button class="btn s" onclick="showRef('${k}')">Voir</button> <button class="btn s" onclick="editRef('${k}')">✎</button> <button class="btn s" onclick="exportRef('${k}')" title="Exporter pour un collègue">⬇</button> <button class="btn s danger" onclick="delRef('${k}')">🗑</button></td></tr>`).join("")}</table>`:'<div class="empty">Aucun référentiel créé.</div>'}
+ <div class="row" style="margin-top:10px"><button class="btn p" onclick="editRef()">➕ Créer mon référentiel</button><button class="btn" onclick="importRef()">📂 Importer un référentiel</button></div></div>`}
+/* ===================== Transfert d'un apprenti ===================== */
+function prevSets(st){return (st.prev||[]).map(p=>{const g=G(p.gid);const ids=g?[g.id,...D.groups.filter(x=>x.kind==="division"&&(x.members||[]).includes(g.id)).map(x=>x.id)]:[];return {ids,metier:p.metier||"MIS",p}})}
+function eqCode(c,fm,tm){if(!c)return null;if(fm===tm)return c;const a=((REF[fm]||{}).comps||[]).find(y=>y[0]===c),b=((REF[tm]||{}).comps||[]).find(y=>y[0]===c);if(!a||!b)return null;
+ if((SHARED_BY[fm]||[]).includes(c)&&(SHARED_BY[tm]||[]).includes(c))return c;const n=x=>x.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g," ").trim();return n(a[1])===n(b[1])?c:null}
+function transferStudent(id){const og=D.groups.find(x=>(x.students||[]).some(s=>s.id===id));const s=og.students.find(x=>x.id===id);const tl=D.groups.filter(x=>x.kind!=="division"&&x.id!==og.id&&!x.archive);
+ if(!tl.length){alert("Créez d'abord le groupe de la nouvelle formation (➕ Nouveau groupe).");return}
+ modal(`<h2>Transférer ${h(s.prenom)} ${h(s.nom)}</h2><div class="consigne">Pour un changement de formation en cours de route, ou une nouvelle formation après le diplôme. L'apprenti quitte « ${h(og.name)} » et rejoint le groupe choisi. <b>Tout son historique est gardé</b> (séances, évaluations, notes, absences). Les compétences qui existent avec le même sens dans le nouveau référentiel continuent avec leurs résultats. Les autres restent dans un bilan « formation précédente » sur sa fiche.</div>
+ <label class="f">Nouveau groupe</label><select id="tg">${tl.map(x=>`<option value="${x.id}">${h(x.name)} · ${h(refLabel(x.metier||"MIS"))}</option>`).join("")}</select>
+ <label class="f">Date du transfert</label><input type="date" id="td" value="${today()}"><div id="teq" class="hint" style="margin-top:8px"></div>`,bg=>{
+  const tg=G(bg.querySelector("#tg").value);const d=bg.querySelector("#td").value||today();const full=findStudent(id);const cs=compStates(full,og);
+  const snap={};Object.entries(cs).forEach(([c,x])=>{if(x.state>0)snap[c]={state:x.state,mean:x.mean,n:x.n}});
+  og.students=og.students.filter(x=>x.id!==id);const ns=Object.assign({},s,{prev:(s.prev||[]).concat({gid:og.id,name:og.name,metier:og.metier||"MIS",ref:refLabel(og.metier||"MIS"),entree:s.entree,date:d,snap}),entree:d,actif:true});delete ns.sortie;
+  tg.students.push(ns);S.gid=tg.id;save(`${s.prenom} ${s.nom} transféré(e) vers ${tg.name}`);go("eleve",id)},"Transférer",{init:bg=>{
+  const up=()=>{const tg=G(bg.querySelector("#tg").value);const fm=og.metier||"MIS",tm=tg.metier||"MIS";const l=compListM(fm).map(c=>c[0]).filter(c=>eqCode(c,fm,tm));
+   bg.querySelector("#teq").innerHTML=fm===tm?"Même référentiel : toutes les compétences continuent.":l.length?`Compétences reprises avec leurs résultats : <b>${l.join(", ")}</b>. Les autres sont gardées dans le bilan « formation précédente ».`:"Aucune compétence commune : les résultats restent dans le bilan « formation précédente »."};
+  bg.querySelector("#tg").onchange=up;up()}})}
+function prevCard(s){if(!(s.prev||[]).length)return "";return (s.prev||[]).slice().reverse().map(p=>{const l=compListM(p.metier).filter(c=>p.snap&&p.snap[c[0]]);
+ return `<div class="card"><div class="lbl">Formation précédente · ${h(p.name)} · ${h(p.ref||refLabel(p.metier))}</div><div class="hint" style="margin-bottom:6px">${p.entree?"Du "+fdate(p.entree)+" ":""}jusqu'au ${fdate(p.date)} · état des compétences au moment du transfert</div>
+ ${l.length?`<table><tr><th>Compétence</th><th>État</th><th>Niveau</th><th>Suite</th></tr>${l.map(([c,n])=>{const x=p.snap[c];const k=eqCode(c,p.metier,s.metier);return `<tr><td><b>${c}</b> ${h(n)}</td><td>${pill({state:x.state})}</td><td>${x.mean===null||x.mean===undefined?"—":pct(x.mean)+" %"}</td><td class="hint">${k?"reprise dans la formation actuelle":"gardée ici"}</td></tr>`}).join("")}</table>`:'<div class="empty">Aucune compétence vue.</div>'}</div>`}).join("")}
 function vReglages(){if(!isAdmin())return '<div class="card">Réservé à l\'administrateur.</div>';const s=sec();const st=D.settings;
  return `<div class="head"><div><h1>Réglages</h1><div class="sub">Réservé à l'administrateur</div></div></div>
  <div class="card"><div class="lbl">Règles de calcul</div><div class="row"><div style="flex:1;min-width:160px"><label class="f">Seuil « Acquise » (%)</label><input type="number" id="r_s" value="${st.seuil}" min="50" max="100"></div>
@@ -825,6 +891,7 @@ function vReglages(){if(!isAdmin())return '<div class="card">Réservé à l\'adm
  <div style="flex:1;min-width:160px"><label class="f">Point d'étape tous les … stages</label><input type="number" id="r_p" value="${st.pointEvery}" min="2" max="8"></div></div>
  <label class="f">Lien du questionnaire d'avis des apprentis (Microsoft Forms…)</label><input type="url" id="r_u" value="${h(st.avisUrl)}" placeholder="https://forms.office.com/…">
  <div class="row" style="margin-top:12px"><button class="btn p" onclick="saveSettings()">Enregistrer</button></div></div>
+ ${refsCard()}
  <div class="card"><div class="lbl">Codes d'accès</div>
  <div class="row"><button class="btn" onclick="changeAdmin()">🔑 Changer mon code administrateur</button><button class="btn" onclick="setRemp()">👤 ${s.remp?"Changer":"Créer"} le code remplaçant</button>${s.remp?`<button class="btn danger" onclick="delRemp()">Désactiver le code remplaçant</button>`:""}</div>
  <div class="hint" style="margin-top:6px">Code remplaçant (6 chiffres) : il ouvre les séances et les documents et permet de saisir les notes, mais pas de supprimer ni de modifier les réglages. ${s.remp?"<b>Actif.</b>":"Aucun code remplaçant actif."}</div></div>
