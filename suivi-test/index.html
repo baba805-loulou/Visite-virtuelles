@@ -147,8 +147,11 @@ body.pz-dragging{user-select:none;cursor:grabbing}
 body.pz-edit .pz-t{display:flex;gap:2px;position:absolute;top:-12px;right:4px;z-index:6;background:var(--navy);border-radius:8px;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}
 body.pz-edit .dg > .pz-t{top:-10px;right:8px;background:var(--navy3)}
 body.pz-edit #side nav .pz-t{top:50%;transform:translateY(-50%);right:2px}
-body.pz-edit .btn > .pz-t{display:none;top:-30px;right:auto;left:0;z-index:20}
-body.pz-edit .btn.pz-sel > .pz-t{display:flex}
+body.pz-edit .btn > .pz-t{display:flex;top:-13px;right:auto;left:-8px;z-index:20;padding:1px}
+body.pz-edit .btn:not(.pz-sel) > .pz-t .pz-b:not(.pz-grip){display:none}
+body.pz-edit .btn.pz-sel > .pz-t{top:-28px;left:0;z-index:25}
+body.pz-edit .btn.pz-sel{z-index:30}body.pz-edit .btn[data-pzid]:hover{z-index:29}
+body.pz-edit .btn[data-pzid]{margin-top:10px;margin-left:6px}
 .pz-b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#fff;color:var(--navy);font-size:12px;font-weight:700;cursor:pointer;user-select:none;line-height:1}
 .pz-grip{cursor:grab;touch-action:none;font-size:15px}
 #pzpanel{position:fixed;right:14px;bottom:14px;z-index:900;width:320px;max-width:calc(100vw - 28px);max-height:78vh;overflow:auto;background:var(--navy);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:13.5px}
@@ -163,7 +166,7 @@ body.pz-edit .btn.pz-sel > .pz-t{display:flex}
 .pz-hl{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--navy2);border-radius:8px;padding:5px 8px;margin-bottom:4px;font-size:12.5px}
 .pz-acts{display:flex;justify-content:space-between;gap:6px;margin-top:10px;flex-wrap:wrap}.sbtn.ok{background:#fff;color:var(--navy);font-weight:700}
 .pz-pop{position:fixed;z-index:950;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px;width:260px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13px}
-.vimg{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;max-height:520px;margin-top:10px}.vimg img{display:block;width:100%;height:auto}
+.vimg{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;margin-top:8px;min-width:120px}.vsz{margin-top:6px}.vsz input{vertical-align:middle;width:180px}.vimg img{display:block;width:100%;height:auto}
 .vprev{border:1px dashed var(--line);border-radius:10px;min-height:120px;max-height:360px;overflow:auto;display:grid;place-items:center;margin-top:8px;background:#faf8f5}.vprev img{max-width:100%;display:block}
 </style>
 </head>
@@ -467,7 +470,7 @@ function renderSide(){const g=cur();const el=document.getElementById("side");if(
  <nav>${nav.map(([v,i,l])=>`<a class="${S.view===v||(v==="evals"&&["evaledit","saisie"].includes(S.view))||(v==="progression"&&S.view==="seance")||(v==="groupe"&&S.view==="eleve")?"on":""} ${!g&&!["reglages"].includes(v)?"off":""} ${v==="reglages"&&!isAdmin()?"off":""} ${v==="calendrier"&&!isAdmin()?"off":""}" onclick="go('${v}')"><span class="ic">${i}</span>${l}</a>`).join("")}</nav>
  <div class="side-foot" id="sidefoot"></div>`;renderSideFoot()}
 function renderSideFoot(){const el=document.getElementById("sidefoot");if(!el)return;const u=D.updated?new Date(D.updated).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"jamais";
- el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button><button class="sbtn" onclick="pzToggle()">🎨 Personnaliser</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version TEST du 04/12 (3)</div>`}
+ el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button><button class="sbtn" onclick="pzToggle()">🎨 Personnaliser</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version TEST du 04/12 (4)</div>`}
 function lockNow(){ROLE=null;renderLock()}
 document.addEventListener("click",()=>{if(S.ddOpen){S.ddOpen=false;renderSide()}});
 function toast(t){const d=document.createElement("div");d.className="ok-msg";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
@@ -1014,7 +1017,7 @@ function copyOfficial(){let s=null;try{s=localStorage.getItem(OFF_KEY)}catch(e){
  const n=(d.groups||[]).length;
  if(!confirm(`Copier vos ${n} groupe(s) de la version officielle dans la version de test ?\n\nVotre version officielle n'est pas modifiée.`+(D.groups.length?"\nLes données actuelles de la version de test seront remplacées.":"")))return;
  D=Object.assign(blank(),d);S.gid=(D.groups.find(g=>!g.archive)||{}).id||null;save("Groupes copiés depuis la version officielle");go("accueil")}
-function uiLoad(){let u;try{u=JSON.parse(localStorage.getItem(UIK)||"{}")||{}}catch(e){u={}}u.order=u.order||{};u.hidden=u.hidden||{};u.colors=u.colors||{};return u}
+function uiLoad(){let u;try{u=JSON.parse(localStorage.getItem(UIK)||"{}")||{}}catch(e){u={}}u.order=u.order||{};u.hidden=u.hidden||{};u.colors=u.colors||{};u.sizes=u.sizes||{};return u}
 let UI=uiLoad();
 function uiSave(){try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}}
 const ACCENTS=[["#b5452b","Brique (origine)"],["#2e8b57","Vert"],["#1f5fa8","Bleu"],["#0f7c86","Turquoise"],["#e07b1a","Orange"],["#7a4fa0","Violet"],["#8e2441","Bordeaux"],["#51606f","Ardoise"],["#c9a227","Jaune"],["#d4577a","Rose"]];
@@ -1027,58 +1030,61 @@ function pzKey(t){return (t||"").replace(/[\d]+([.,/]\d+)*/g,"#").replace(/\s+/g
 function pzItems(els,prefix,lblFn,seen){seen=seen||{};return els.map((el,i)=>{const t=(lblFn(el)||"").replace(/\s+/g," ").trim();let id=prefix+(el.dataset.pz||pzKey(t)||("bloc "+(i+1)));if(seen[id])id+="~"+(++seen[id]);else seen[id]=1;return {el,id,label:t||("Bloc "+(i+1))}})}
 function pzCardLbl(el){const l=el.querySelector(".lbl,.dgh,h2,h3,b");return l?l.textContent:el.textContent.slice(0,40)}
 function pzContainers(){const out=[];const v=S.view||"accueil";
- const nav=document.querySelector("#side nav");if(nav)out.push({key:"nav",grp:"nav",items:[...nav.children].map(a=>({el:a,id:"nav:"+(((a.getAttribute("onclick")||"").match(/go\('(\w+)'/)||[])[1]||a.textContent.trim()),label:"Menu : "+a.textContent.trim()}))});
+ const nav=document.querySelector("#side nav");if(nav)out.push({key:"nav",grp:"nav",cel:nav,items:[...nav.children].map(a=>({el:a,id:"nav:"+(((a.getAttribute("onclick")||"").match(/go\('(\w+)'/)||[])[1]||a.textContent.trim()),label:"Menu : "+a.textContent.trim()}))});
  const m=document.getElementById("main");if(!m||!m.firstElementChild)return out;
- const btnC=(root,prefix,skipSel)=>{const ps=[...new Set([...root.querySelectorAll(".btn")].filter(b=>!b.closest("table")&&!b.closest(".modal-bg")&&!(skipSel&&b.closest(skipSel))).map(b=>b.parentElement))];
-  ps.forEach((p,pi)=>{const bs=[...p.children].filter(b=>b.classList.contains("btn"));if(bs.length){const k=prefix+"btn"+pi;out.push({key:k,grp:k,horiz:true,items:pzItems(bs,prefix+"bouton:",b=>b.textContent)})}})};
+ // tous les boutons de la page (haut de page et cadres) : un seul ensemble, on peut passer d'une rangée à l'autre
+ const BG=v+":boutons",bseen={},bdone=new Set();let bn=0;
+ const btnC=(root,prefix)=>{const ps=[...new Set([...root.querySelectorAll(".btn")].filter(b=>!b.closest("table")&&!b.closest(".modal-bg")&&!b.closest(".alert")&&!b.closest(".pz-t")).map(b=>b.parentElement))];
+  ps.forEach(p=>{if(bdone.has(p))return;bdone.add(p);const bs=[...p.children].filter(b=>b.classList.contains("btn"));if(bs.length){out.push({key:prefix+"btn"+(bn++),grp:BG,horiz:true,cel:p,items:pzItems(bs,v+":bouton:",b=>b.textContent,bseen)})}})};
  const hd=m.querySelector(":scope > .head");if(hd)btnC(hd,v+":head:");
  const blocks=[...m.children].filter(x=>!x.classList.contains("head")&&!["SCRIPT","STYLE"].includes(x.tagName));
  const cards=[];
- const solo=blocks.filter(x=>!x.classList.contains("grid2"));if(solo.length){const c={key:v+":main",grp:v+":main",items:pzItems(solo,v+":",pzCardLbl)};out.push(c);cards.push(...c.items)}
- const seen={};blocks.filter(x=>x.classList.contains("grid2")).forEach((gr,gi)=>{const cols=[...gr.children];cols.forEach((col,ci)=>{const k=v+":g"+gi+"c"+ci;col.dataset.pzcol=k;col.dataset.pzgrp=v+":g"+gi;
-  const c={key:k,grp:v+":g"+gi,col:col,ci,ncol:cols.length,items:pzItems([...col.children],v+":carte:",pzCardLbl,seen)};out.push(c);cards.push(...c.items)})});
- // à l'intérieur des cadres : sous-cadres (documents) et boutons
- cards.forEach(cd=>{const el=cd.el;const dgp=[...new Set([...el.querySelectorAll(".dg")].map(x=>x.parentElement))];
-  dgp.forEach((p,pi)=>{const k=cd.id+">dg"+pi;out.push({key:k,grp:k,inner:true,items:pzItems([...p.children].filter(x=>x.classList.contains("dg")),cd.id+">",pzCardLbl)})});
-  btnC(el,cd.id+">")});
+ const solo=blocks.filter(x=>!x.classList.contains("grid2"));if(solo.length){const c={key:v+":main",grp:v+":main",cel:m,items:pzItems(solo,v+":",pzCardLbl)};out.push(c);cards.push(...c.items)}
+ const seen={};blocks.filter(x=>x.classList.contains("grid2")).forEach((gr,gi)=>{const cols=[...gr.children];cols.forEach((col,ci)=>{
+  const c={key:v+":g"+gi+"c"+ci,grp:v+":g"+gi,cel:col,col:true,ci,ncol:cols.length,items:pzItems([...col.children],v+":carte:",pzCardLbl,seen)};out.push(c);cards.push(...c.items)})});
+ // à l'intérieur des cadres : sous-cadres (documents) d'un même cadre, puis boutons
+ cards.forEach(cd=>{const el=cd.el;const dgp=[...new Set([...el.querySelectorAll(".dg")].map(x=>x.parentElement))];const dseen={};
+  dgp.forEach((p,pi)=>{out.push({key:cd.id+">dg"+pi,grp:cd.id+">dg",cel:p,items:pzItems([...p.children].filter(x=>x.classList.contains("dg")),cd.id+">",pzCardLbl,dseen)})})});
+ cards.forEach(cd=>btnC(cd.el,cd.id+">"));
+ out.forEach(c=>{c.cel.dataset.pzcol=c.key;c.cel.dataset.pzgrp=c.grp;if(c.horiz)c.cel.dataset.pzh="1"});
  return out}
 function pzSlots(c){const ord=UI.order[c.key];if(!ord||!ord.length)return;const known=c.items.filter(x=>ord.includes(x.id));if(known.length<2)return;
  const sorted=known.slice().sort((a,b)=>ord.indexOf(a.id)-ord.indexOf(b.id));const mk=known.map(x=>{const p=document.createComment("pz");x.el.replaceWith(p);return p});mk.forEach((p,i)=>p.replaceWith(sorted[i].el))}
-function pzGrid(cols){if(!cols.some(c=>UI.order[c.key]))return;const all={};cols.forEach(c=>c.items.forEach(x=>all[x.id]=x));const placed=new Set();
- const plan=cols.map(c=>{const l=(UI.order[c.key]||[]).filter(id=>all[id]&&!placed.has(id));l.forEach(id=>placed.add(id));return l});
- cols.forEach((c,i)=>c.items.forEach(x=>{if(!placed.has(x.id)){plan[i].push(x.id);placed.add(x.id)}}));
- cols.forEach((c,i)=>{plan[i].forEach(id=>c.col.appendChild(all[id].el));c.items=plan[i].map(id=>all[id])})}
+function pzGroup(cs){if(!cs.some(c=>UI.order[c.key]))return;const all={};cs.forEach(c=>c.items.forEach(x=>all[x.id]=x));const placed=new Set();
+ const plan=cs.map(c=>{const l=(UI.order[c.key]||[]).filter(id=>all[id]&&!placed.has(id));l.forEach(id=>placed.add(id));return l});
+ cs.forEach((c,i)=>c.items.forEach(x=>{if(!placed.has(x.id)){plan[i].push(x.id);placed.add(x.id)}}));
+ const mks=cs.map(c=>{const mk=document.createComment("pz");const f=c.items[0];if(f)f.el.before(mk);else c.cel.appendChild(mk);return mk});
+ cs.forEach((c,i)=>{plan[i].forEach(id=>mks[i].parentNode.insertBefore(all[id].el,mks[i]));mks[i].remove();c.items=plan[i].map(id=>all[id])})}
 function pzApply(){uiStyle();document.querySelectorAll(".pz-t").forEach(t=>t.remove());const edit=document.body.classList.contains("pz-edit");
- const cs=pzContainers();const grids={};
- cs.forEach(c=>{if(c.col)(grids[c.grp]=grids[c.grp]||[]).push(c);else pzSlots(c)});Object.values(grids).forEach(pzGrid);
- cs.forEach(c=>c.items.forEach(x=>{const el=x.el;el.dataset.pzid=x.id;el.dataset.pzg=c.grp;if(!c.col)el.dataset.pzc=c.key;el.classList.toggle("pz-hid",!!UI.hidden[x.id]);
+ const cs=pzContainers();const grps={};cs.forEach(c=>(grps[c.grp]=grps[c.grp]||[]).push(c));
+ Object.values(grps).forEach(l=>{if(l.length===1)pzSlots(l[0]);else pzGroup(l)});
+ cs.forEach(c=>c.items.forEach(x=>{const el=x.el;el.dataset.pzid=x.id;el.dataset.pzg=c.grp;el.classList.toggle("pz-hid",!!UI.hidden[x.id]);
   if(UI.hidden[x.id])UI.hidden[x.id].label=x.label;
   const col=UI.colors[x.id];if(col){if(el.classList.contains("btn")){el.style.background=col;el.style.borderColor=col;el.style.color="#fff"}else if(!x.id.startsWith("nav:")){el.style.borderColor=col;el.style.borderLeft="5px solid "+col;el.style.background=`color-mix(in srgb, ${col} 10%, white)`}}
+  const sz=PZ_SZ[UI.sizes[x.id]];if(sz&&el.classList.contains("btn")){el.style.padding=sz[0]+"px "+sz[1]+"px";el.style.fontSize=sz[2]+"px"}
   if(edit)pzTools(x,c)}));
  if(edit){if(S.pzSel){const s=document.querySelector(`[data-pzid="${CSS.escape(S.pzSel)}"]`);if(s)s.classList.add("pz-sel")}pzPanel()}}
-function pzSaveGrp(grp){const cols=[...document.querySelectorAll(`[data-pzgrp="${CSS.escape(grp)}"]`)];
- if(cols.length){cols.forEach(col=>{UI.order[col.dataset.pzcol]=[...col.children].filter(x=>x.dataset&&x.dataset.pzid).map(x=>x.dataset.pzid)})}
- else{const any=document.querySelector(`[data-pzg="${CSS.escape(grp)}"]`);if(any)UI.order[any.dataset.pzc]=[...any.parentElement.children].filter(x=>x.dataset&&x.dataset.pzg===grp).map(x=>x.dataset.pzid)}
- uiSave()}
+function pzSaveGrp(grp){document.querySelectorAll(`[data-pzgrp="${CSS.escape(grp)}"]`).forEach(col=>{UI.order[col.dataset.pzcol]=[...col.children].filter(x=>x.dataset&&x.dataset.pzid&&x.dataset.pzg===grp).map(x=>x.dataset.pzid)});uiSave()}
 function pzUp(n,grp){while(n&&!(n.dataset&&n.dataset.pzg===grp))n=n.parentElement;return n}
 function pzTools(x,c){const t=document.createElement("span");t.className="pz-t";const hid=!!UI.hidden[x.id];const el=x.el;const isNav=x.id.startsWith("nav:");
  const H=c.horiz;let b=`<span class="pz-b pz-grip" title="Faire glisser pour déplacer">⠿</span>`;
  if(H)b+=`<span class="pz-b" data-a="-1" title="Vers la gauche">◀</span><span class="pz-b" data-a="1" title="Vers la droite">▶</span>`;
  else{b+=`<span class="pz-b" data-a="-1" title="Monter">▲</span><span class="pz-b" data-a="1" title="Descendre">▼</span>`;if(c.col){if(c.ci>0)b+=`<span class="pz-b" data-a="L" title="Vers la colonne de gauche">◀</span>`;if(c.ci<c.ncol-1)b+=`<span class="pz-b" data-a="R" title="Vers la colonne de droite">▶</span>`}}
- if(!isNav)b+=`<span class="pz-b" data-a="c" title="Couleur">🎨</span>`;
+ if(!isNav)b+=`<span class="pz-b" data-a="c" title="Couleur">🎨</span>`;if(el.classList.contains("btn"))b+=`<span class="pz-b" data-a="s" title="Taille de ce bouton">↕</span>`;
  b+=`<span class="pz-b" data-a="h" title="${hid?"Réafficher":"Masquer"}">${hid?"🚫":"👁"}</span>`;t.innerHTML=b;
  t.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
   if(a==="h"){if(UI.hidden[x.id])delete UI.hidden[x.id];else{if(pzLocked(x.id)){alert("Cet élément ne peut pas être masqué : il permet de régler et de sauvegarder l'outil.");return}UI.hidden[x.id]={label:x.label,view:isNav?"Menu":(VIEW_LBL[S.view]||S.view)}}uiSave();render();return}
   if(a==="c"){pzColor(x,e.target);return}
+  if(a==="s"){pzSize(x,e.target);return}
   if(a==="L"||a==="R"){const cols=[...document.querySelectorAll(`[data-pzgrp="${CSS.escape(c.grp)}"]`)];const ci=cols.indexOf(el.parentElement);const to=cols[ci+(a==="L"?-1:1)];if(!to)return;
    const i=[...el.parentElement.children].filter(y=>y.dataset.pzid).indexOf(el);const tl=[...to.children].filter(y=>y.dataset.pzid);if(tl[i])tl[i].before(el);else to.appendChild(el);pzSaveGrp(c.grp);render();return}
-  const sib=[...el.parentElement.children].filter(y=>y.dataset&&y.dataset.pzg===c.grp);const i=sib.indexOf(el),j=i+(+a);if(j<0||j>=sib.length)return;
-  if(+a<0)sib[j].before(el);else sib[j].after(el);pzSaveGrp(c.grp)},true);
+  const sib=[...document.querySelectorAll(`[data-pzg="${CSS.escape(c.grp)}"]`)].filter(y=>!y.classList.contains("pz-drag"));const i=sib.indexOf(el),j=i+(+a);if(j<0||j>=sib.length)return;
+  if(+a<0)sib[j].before(el);else sib[j].after(el);pzSaveGrp(c.grp);render()},true);
  const g=t.querySelector(".pz-grip");g.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();el.classList.add("pz-drag");document.body.classList.add("pz-dragging");
   const mv=ev=>{const u=document.elementFromPoint(ev.clientX,ev.clientY);if(!u)return;const o=pzUp(u,c.grp);
-   if(o&&o!==el&&!el.contains(o)){const r=o.getBoundingClientRect();const before=H?ev.clientX<r.left+r.width/2:ev.clientY<r.top+r.height/2;if(before)o.before(el);else o.after(el);return}
-   if(!o&&c.col){const col=u.closest(`[data-pzgrp="${CSS.escape(c.grp)}"]`);if(col&&col!==el.parentElement)col.appendChild(el)}};
-  const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);el.classList.remove("pz-drag");document.body.classList.remove("pz-dragging");pzSaveGrp(c.grp);if(c.col)render()};
+   if(o&&o!==el&&!el.contains(o)){const r=o.getBoundingClientRect();const hz=o.parentElement&&o.parentElement.dataset.pzh==="1";const before=hz?ev.clientX<r.left+r.width/2:ev.clientY<r.top+r.height/2;if(before)o.before(el);else o.after(el);return}
+   if(!o){const col=u.closest(`[data-pzgrp="${CSS.escape(c.grp)}"]`);if(col&&col!==el.parentElement&&!el.contains(col))col.appendChild(el)}};
+  const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);el.classList.remove("pz-drag");document.body.classList.remove("pz-dragging");pzSaveGrp(c.grp);render()};
   document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)});
  el.appendChild(t)}
 function pzColor(x,anchor){document.querySelectorAll(".pz-pop").forEach(p=>p.remove());const p=document.createElement("div");p.className="pz-pop";const cur=UI.colors[x.id];
@@ -1086,19 +1092,24 @@ function pzColor(x,anchor){document.querySelectorAll(".pz-pop").forEach(p=>p.rem
  document.body.appendChild(p);const r=anchor.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-120))+"px";p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,r.bottom+6))+"px";
  const set=c=>{if(c)UI.colors[x.id]=c;else delete UI.colors[x.id];uiSave();p.remove();render()};
  p.addEventListener("click",e=>{e.stopPropagation();const d=e.target.dataset||{};if("x" in d){p.remove();return}if("c" in d)set(d.c)});p.querySelector("input").onchange=e=>set(e.target.value)}
+const PZ_SZ={petit:[5,10,12],grand:[12,20,16],tgrand:[16,26,19]};
+function pzSize(x,anchor){document.querySelectorAll(".pz-pop").forEach(p=>p.remove());const p=document.createElement("div");p.className="pz-pop";const cur=UI.sizes[x.id]||"";
+ p.innerHTML=`<div class="pz-l" style="margin-top:0">Taille de « ${h(x.label.slice(0,30))} »</div><div class="pz-seg">${[["petit","Petite"],["","Normale"],["grand","Grande"],["tgrand","Très grande"]].map(([k,l])=>`<button data-s="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div><div class="pz-acts"><span class="hint" style="color:#cfd9e4">Seulement ce bouton.</span><button class="sbtn ok" data-x>Fermer</button></div>`;
+ document.body.appendChild(p);const r=anchor.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-120))+"px";p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,r.bottom+6))+"px";
+ p.addEventListener("click",e=>{e.stopPropagation();const d=e.target.dataset||{};if("x" in d){p.remove();return}if("s" in d){if(d.s)UI.sizes[x.id]=d.s;else delete UI.sizes[x.id];uiSave();p.remove();render()}})}
 function pzToggle(on){if(!document.getElementById("main"))return;const b=document.body;const v=on===undefined?!b.classList.contains("pz-edit"):on;b.classList.toggle("pz-edit",v);S.pzSel=null;if(!v){["pzpanel"].forEach(i=>{const p=document.getElementById(i);if(p)p.remove()});document.querySelectorAll(".pz-pop").forEach(p=>p.remove())}render()}
 function pzSet(k,v){UI[k]=v;uiSave();render()}
-function pzReset(){if(!confirm("Revenir à l'affichage d'origine ?\n\nL'ordre, les éléments masqués, les couleurs, la forme et la taille des boutons sont remis comme au départ. Vos groupes et vos notes ne changent pas."))return;const pn=UI.panel;UI={order:{},hidden:{},colors:{},panel:pn};uiSave();render();toast("Affichage d'origine rétabli")}
+function pzReset(){if(!confirm("Revenir à l'affichage d'origine ?\n\nL'ordre, les éléments masqués, les couleurs, la forme et la taille des boutons sont remis comme au départ. Vos groupes et vos notes ne changent pas."))return;const pn=UI.panel;UI={order:{},hidden:{},colors:{},sizes:{},panel:pn};uiSave();render();toast("Affichage d'origine rétabli")}
 function pzShow(id){delete UI.hidden[id];uiSave();render()}
 function pzPlace(p){const P=UI.panel;if(!P)return;const x=Math.max(0,Math.min(innerWidth-80,P.x)),y=Math.max(0,Math.min(innerHeight-40,P.y));p.style.left=x+"px";p.style.top=y+"px";p.style.right="auto";p.style.bottom="auto"}
 function pzPanel(){let p=document.getElementById("pzpanel");if(!p){p=document.createElement("div");p.id="pzpanel";document.body.appendChild(p)}
  const hid=Object.entries(UI.hidden);const acc=UI.accent||"#b5452b";const sel=(k,v,d)=>(UI[k]||d)===v?"on":"";
  p.className=S.pzMin?"min":"";
  p.innerHTML=`<div class="pz-h" title="Faire glisser pour déplacer le panneau"><span class="pz-move">✥</span><b style="flex:1">🎨 Personnaliser</b><button class="sbtn" onclick="S.pzMin=!S.pzMin;pzPanel()">${S.pzMin?"▴ Ouvrir":"▾ Réduire"}</button></div>
- <div class="pz-body"><div class="hint">Faites glisser ce panneau par sa barre du haut (✥) pour voir ce qu'il cache. Cadres : barre <b>⠿</b> glisser, <b>▲▼</b> monter / descendre, <b>◀▶</b> changer de colonne, <b>🎨</b> couleur, <b>👁</b> masquer. <b>Boutons : touchez-en un</b> pour faire apparaître sa barre. Changez de page avec le menu.</div>
+ <div class="pz-body"><div class="hint">Faites glisser ce panneau par sa barre du haut (✥) pour voir ce qu'il cache. Cadres : barre <b>⠿</b> glisser, <b>▲▼</b> monter / descendre, <b>◀▶</b> changer de colonne, <b>🎨</b> couleur, <b>👁</b> masquer. <b>Boutons</b> : faites-les glisser par leur ⠿ (vers une autre rangée aussi), ou touchez-en un pour sa barre complète (◀▶, 🎨 couleur, ↕ taille de ce bouton, 👁). Les sous-cadres (Supports, Fiches synthèse, Formateur) passent d'une rangée à l'autre de la même façon. Changez de page avec le menu.</div>
  <div class="pz-l">Couleur des boutons principaux</div><div class="pz-sw">${ACCENTS.map(([c,n])=>`<span title="${n}" style="background:${c}" class="${acc.toLowerCase()===c?"on":""}" onclick="pzSet('accent','${c}')"></span>`).join("")}<input type="color" value="${acc}" title="Autre couleur" onchange="pzSet('accent',this.value)"></div>
  <div class="pz-l">Forme des boutons</div><div class="pz-seg"><button class="${sel("shape","carre","arrondi")}" onclick="pzSet('shape','carre')">Carrée</button><button class="${sel("shape","arrondi","arrondi")}" onclick="pzSet('shape','arrondi')">Arrondie</button><button class="${sel("shape","pilule","arrondi")}" onclick="pzSet('shape','pilule')">Pilule</button></div>
- <div class="pz-l">Taille des boutons</div><div class="pz-seg"><button class="${sel("size","petit","normal")}" onclick="pzSet('size','petit')">Petite</button><button class="${sel("size","normal","normal")}" onclick="pzSet('size','normal')">Normale</button><button class="${sel("size","grand","normal")}" onclick="pzSet('size','grand')">Grande</button></div>
+ <div class="pz-l">Taille de tous les boutons</div><div class="pz-seg"><button class="${sel("size","petit","normal")}" onclick="pzSet('size','petit')">Petite</button><button class="${sel("size","normal","normal")}" onclick="pzSet('size','normal')">Normale</button><button class="${sel("size","grand","normal")}" onclick="pzSet('size','grand')">Grande</button></div>
  <div class="pz-l">Éléments masqués (${hid.length})</div>${hid.length?hid.map(([id,o])=>`<div class="pz-hl"><span><b>${h(o.view||"")}</b> · ${h((o.label||id).replace(/^Menu : /,"").slice(0,48))}</span><button class="sbtn" onclick="pzShow('${id.replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;")}')">Réafficher</button></div>`).join(""):'<div class="hint">Aucun.</div>'}
  <div class="hint" style="margin-top:8px">Le bleu marine et le logo restent fixes. Les couleurs des cases de la progression (vert = faite, orange = à corriger, jaune = en cours) indiquent l'état des séances : elles ne changent pas. « Réglages » et « Sauvegarder » ne peuvent pas être masqués. Ces choix sont enregistrés sur cet appareil.</div>
  <div class="pz-acts"><button class="sbtn" onclick="pzReset()">↺ Revenir à l'affichage d'origine</button><button class="sbtn ok" onclick="pzToggle(false)">✓ Terminer</button></div></div>`;
@@ -1119,7 +1130,8 @@ function loadPdfjs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
 function canvasImg(src,w,hh){const W=760,k=Math.min(1,W/w);const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(hh*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",0.72)}
 function vignCard(s,where){const v=s.vignette;if(!v||!v.img||(v.where&&v.where[where]===false))return "";
  return `<div class="card vign"><div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Aperçu · ${h(v.label||"Document")}${v.page?" · page "+v.page:""}</div>${isAdmin()?`<button class="btn s" onclick="editVign('${s.id}')">✎ Changer</button>`:""}</div>
- <a ${v.url?`href="${h(v.url)}" target="_blank" rel="noopener"`:""} class="vimg"><img src="${v.img}" alt="Page du document"></a>${v.url?'<div class="hint" style="margin-top:6px">Touchez l\'image pour ouvrir le document.</div>':""}</div>`}
+ <div class="vsz">${isAdmin()?`<label class="hint">Taille <input type="range" min="15" max="100" step="5" value="${v.size||40}" oninput="this.closest('.card').querySelector('.vimg').style.width=this.value+'%'" onchange="vignSize('${s.id}',this.value)"></label>`:""}</div><a ${v.url?`href="${h(v.url)}" target="_blank" rel="noopener"`:""} class="vimg" style="width:${v.size||40}%"><img src="${v.img}" alt="Page du document"></a>${v.url?'<div class="hint" style="margin-top:6px">Touchez l\'image pour ouvrir le document.</div>':""}</div>`}
+function vignSize(id,v){const s=D.seances.find(x=>x.id===id);if(s&&s.vignette){s.vignette.size=+v;save()}}
 function editVign(id){const s=D.seances.find(x=>x.id===id);const docs=s.docs||[];const v=s.vignette||{};let img=v.img||"",pdf=null;
  const bg=modal(`<h2>Vignette d'un document</h2><div class="consigne">Affichez une page d'un document (première page du dossier ressource, fiche synthèse…) dans un cadre, sur l'accueil et sur la page de la séance. Choisissez le fichier <b>PDF ou image</b> sur cet appareil, puis la page. L'outil garde une image de cette page ; en touchant l'image, on ouvre le document fléché.</div>
  <label class="f">Document fléché (pour le lien)</label><select id="vd"><option value="">— aucun lien —</option>${docs.map((d,i)=>`<option value="${i}" ${v.url&&v.url===d.url?"selected":""}>${DOC_ICONS[d.kind]||"📄"} ${h(d.label||d.kind)} · ${h(DOC_TYPES[d.type||"support"])}</option>`).join("")}</select>
