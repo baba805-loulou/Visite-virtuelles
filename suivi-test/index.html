@@ -172,7 +172,7 @@ body:not(.pz-edit) .grid2:has(> div:not(:has(> :not(.pz-hid):not(.pz-space:not(:
 .pz-pop{position:fixed;z-index:950;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px;width:260px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13px}
 .vimg{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;margin-top:8px;min-width:120px}.vsz{margin-top:6px;display:none}body.pz-edit .vsz{display:block}.dg.vign .vimg{margin-top:6px}.vsz input{width:110px!important}
 .dg.vign{width:fit-content;max-width:100%;padding:8px 10px;justify-self:start;align-self:start}.dg.vign .dgh{font-size:12.5px}
-.card:has(> .dg.vign){display:flow-root}.card > .dg.vign{float:left;margin:10px 12px 6px 0}.card:has(> .dg.vign) > .dg:not(.vign),.card:has(> .dg.vign) > .row{display:flow-root;overflow:hidden}.card:has(> .dg.vign) > .row{display:flex}.card:has(> .dg.vign) > .grid2{overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}.vsz input{vertical-align:middle;width:180px}.vimg img{display:block;width:100%;height:auto}
+.card:has(> .dg.vign){display:flow-root}.card > .dg.vign{float:left;margin:10px 12px 6px 0}.card:has(> .dg.vign) > .dg:not(.vign){display:flow-root}.card:has(> .dg.vign) > .grid2{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}.vsz input{vertical-align:middle;width:180px}.vimg img{display:block;width:100%;height:auto}
 .vprev{border:1px dashed var(--line);border-radius:10px;min-height:120px;max-height:360px;overflow:auto;display:grid;place-items:center;margin-top:8px;background:#faf8f5}.vprev img{max-width:100%;display:block}
 </style>
 </head>
@@ -476,7 +476,7 @@ function renderSide(){const g=cur();const el=document.getElementById("side");if(
  <nav>${nav.map(([v,i,l])=>`<a class="${S.view===v||(v==="evals"&&["evaledit","saisie"].includes(S.view))||(v==="progression"&&S.view==="seance")||(v==="groupe"&&S.view==="eleve")?"on":""} ${!g&&!["reglages"].includes(v)?"off":""} ${v==="reglages"&&!isAdmin()?"off":""} ${v==="calendrier"&&!isAdmin()?"off":""}" onclick="go('${v}')"><span class="ic">${i}</span>${l}</a>`).join("")}</nav>
  <div class="side-foot" id="sidefoot"></div>`;renderSideFoot()}
 function renderSideFoot(){const el=document.getElementById("sidefoot");if(!el)return;const u=D.updated?new Date(D.updated).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"jamais";
- el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button><button class="sbtn" onclick="pzToggle()">🎨 Personnaliser</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version TEST du 04/12 (9)</div>`}
+ el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button><button class="sbtn" onclick="pzToggle()">🎨 Personnaliser</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version TEST du 04/12 (10)</div>`}
 function lockNow(){ROLE=null;renderLock()}
 document.addEventListener("click",()=>{if(S.ddOpen){S.ddOpen=false;renderSide()}});
 function toast(t){const d=document.createElement("div");d.className="ok-msg";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
@@ -1023,7 +1023,7 @@ function copyOfficial(){let s=null;try{s=localStorage.getItem(OFF_KEY)}catch(e){
  const n=(d.groups||[]).length;
  if(!confirm(`Copier vos ${n} groupe(s) de la version officielle dans la version de test ?\n\nVotre version officielle n'est pas modifiée.`+(D.groups.length?"\nLes données actuelles de la version de test seront remplacées.":"")))return;
  D=Object.assign(blank(),d);S.gid=(D.groups.find(g=>!g.archive)||{}).id||null;save("Groupes copiés depuis la version officielle");go("accueil")}
-function uiLoad(){let u;try{u=JSON.parse((localStorage.getItem(UIK)||"{}").split("Changer la vignette").join("Changer l’aperçu").split("Ajouter une vignette").join("Ajouter un aperçu"))||{}}catch(e){u={}}u.order=u.order||{};u.hidden=u.hidden||{};u.colors=u.colors||{};u.sizes=u.sizes||{};u.spaces=u.spaces||{};return u}
+function uiLoad(){let u;try{u=JSON.parse((localStorage.getItem(UIK)||"{}").split("Changer la vignette").join("Changer l’aperçu").split("Ajouter une vignette").join("Ajouter un aperçu"))||{}}catch(e){u={}}u.order=u.order||{};u.hidden=u.hidden||{};u.colors=u.colors||{};u.sizes=u.sizes||{};u.spaces=u.spaces||{};u.widths=u.widths||{};return u}
 let UI=uiLoad();
 function uiSave(){try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}}
 const ACCENTS=[["#b5452b","Brique (origine)"],["#2e8b57","Vert"],["#1f5fa8","Bleu"],["#0f7c86","Turquoise"],["#e07b1a","Orange"],["#7a4fa0","Violet"],["#8e2441","Bordeaux"],["#51606f","Ardoise"],["#c9a227","Jaune"],["#d4577a","Rose"]];
@@ -1057,35 +1057,36 @@ function pzContainers(){const out=[];const v=S.view||"accueil";
  cards.forEach(cd=>btnC(cd.el,cd.id+">"));
  out.forEach(c=>{c.cel.dataset.pzcol=c.key;c.cel.dataset.pzgrp=c.grp;if(c.horiz)c.cel.dataset.pzh="1"});
  return out}
-function pzSlots(c){const ord=UI.order[c.key];if(!ord||!ord.length)return;const known=c.items.filter(x=>ord.includes(x.id));if(known.length<2)return;
- const sorted=known.slice().sort((a,b)=>ord.indexOf(a.id)-ord.indexOf(b.id));const mk=known.map(x=>{const p=document.createComment("pz");x.el.replaceWith(p);return p});mk.forEach((p,i)=>p.replaceWith(sorted[i].el))}
-function pzGroup(cs){if(!cs.some(c=>UI.order[c.key]))return;const all={};cs.forEach(c=>c.items.forEach(x=>all[x.id]=x));const placed=new Set();
- const plan=cs.map(c=>{const l=(UI.order[c.key]||[]).filter(id=>all[id]&&!placed.has(id));l.forEach(id=>placed.add(id));return l});
- cs.forEach((c,i)=>c.items.forEach(x=>{if(!placed.has(x.id)){plan[i].push(x.id);placed.add(x.id)}}));
- const mks=cs.map(c=>{const mk=document.createComment("pz");const f=c.items[0];if(f)f.el.before(mk);else c.cel.appendChild(mk);return mk});
- cs.forEach((c,i)=>{plan[i].forEach(id=>mks[i].parentNode.insertBefore(all[id].el,mks[i]));mks[i].remove();c.items=plan[i].map(id=>all[id])})}
+function pzKids(cel){return [...cel.children].filter(x=>!x.classList.contains("pz-t"))}
+function pzArrange(cs){if(!cs.some(c=>UI.order[c.key]))return;const all={};cs.forEach(c=>c.items.forEach(x=>all[x.id]=x));const placed=new Set();
+ const info=cs.map(c=>{const mp=new Map(c.items.map(x=>[x.el,x.id]));let k=0;return {c,orig:pzKids(c.cel).map(e=>mp.has(e)?{id:mp.get(e),el:e}:{id:"~"+(k++),el:e})}});
+ const seqs=info.map(({c,orig})=>{const by=new Map(orig.map(o=>[o.id,o.el]));const seq=[];(UI.order[c.key]||[]).forEach(id=>{if(id[0]==="~"){if(by.has(id)&&!seq.some(z=>z.id===id))seq.push({id,el:by.get(id)})}else if(all[id]&&!placed.has(id)){placed.add(id);seq.push({id,el:all[id].el})}});return seq});
+ info.forEach(({c,orig},i)=>{const seq=seqs[i];let prev=-1;orig.forEach(o=>{const at=seq.findIndex(z=>z.id===o.id);if(at>=0){prev=at;return}if(o.id[0]!=="~"){if(placed.has(o.id))return;placed.add(o.id)}seq.splice(prev+1,0,o);prev++});
+  seq.forEach(z=>c.cel.appendChild(z.el));c.items=seq.filter(z=>z.id[0]!=="~").map(z=>all[z.id])})}
 function pzApply(){uiStyle();document.querySelectorAll(".pz-t").forEach(t=>t.remove());const edit=document.body.classList.contains("pz-edit");
  const cs=pzContainers();const grps={};cs.forEach(c=>(grps[c.grp]=grps[c.grp]||[]).push(c));
- Object.values(grps).forEach(l=>{if(l.length===1)pzSlots(l[0]);else pzGroup(l)});
+ Object.values(grps).forEach(pzArrange);
  cs.forEach(c=>c.items.forEach(x=>{const el=x.el;el.dataset.pzid=x.id;el.dataset.pzg=c.grp;el.classList.toggle("pz-hid",!!UI.hidden[x.id]);
   if(UI.hidden[x.id])UI.hidden[x.id].label=x.label;
   const col=UI.colors[x.id];if(col){if(el.classList.contains("btn")){el.style.background=col;el.style.borderColor=col;el.style.color="#fff"}else if(!x.id.startsWith("nav:")){el.style.borderColor=col;el.style.borderLeft="5px solid "+col;el.style.background=`color-mix(in srgb, ${col} 10%, white)`}}
+  const w=UI.widths[x.id];if(w&&w<100&&!el.classList.contains("btn")&&!x.id.startsWith("nav:")){el.style.display="inline-block";el.style.verticalAlign="top";el.style.width=`calc(${w}% - 14px)`;el.style.marginRight="10px"}
   const sz=PZ_SZ[UI.sizes[x.id]];if(sz&&el.classList.contains("btn")){el.style.padding=sz[0]+"px "+sz[1]+"px";el.style.fontSize=sz[2]+"px"}
   if(edit)pzTools(x,c)}));
  if(edit){if(S.pzSel){const s=document.querySelector(`[data-pzid="${CSS.escape(S.pzSel)}"]`);if(s)s.classList.add("pz-sel")}pzPanel()}}
-function pzSaveGrp(grp){document.querySelectorAll(`[data-pzgrp="${CSS.escape(grp)}"]`).forEach(col=>{UI.order[col.dataset.pzcol]=[...col.children].filter(x=>x.dataset&&x.dataset.pzid&&x.dataset.pzg===grp).map(x=>x.dataset.pzid)});uiSave()}
+function pzSaveGrp(grp){document.querySelectorAll(`[data-pzgrp="${CSS.escape(grp)}"]`).forEach(col=>{let k=0;UI.order[col.dataset.pzcol]=pzKids(col).map(x=>x.dataset.pzid&&x.dataset.pzg===grp?x.dataset.pzid:"~"+(k++))});uiSave()}
 function pzUp(n,grp){while(n&&!(n.dataset&&n.dataset.pzg===grp))n=n.parentElement;return n}
 function pzTools(x,c){const t=document.createElement("span");t.className="pz-t";const hid=!!UI.hidden[x.id];const el=x.el;const isNav=x.id.startsWith("nav:");
  const H=c.horiz;let b=`<span class="pz-b pz-grip" title="Faire glisser pour déplacer">⠿</span>`;
  if(H)b+=`<span class="pz-b" data-a="-1" title="Vers la gauche">◀</span><span class="pz-b" data-a="1" title="Vers la droite">▶</span>`;
  else{b+=`<span class="pz-b" data-a="-1" title="Monter">▲</span><span class="pz-b" data-a="1" title="Descendre">▼</span>`;if(c.col){if(c.ci>0)b+=`<span class="pz-b" data-a="L" title="Vers la colonne de gauche">◀</span>`;if(c.ci<c.ncol-1)b+=`<span class="pz-b" data-a="R" title="Vers la colonne de droite">▶</span>`}}
- if(!isNav)b+=`<span class="pz-b" data-a="c" title="Couleur">🎨</span>`;if(el.classList.contains("btn"))b+=`<span class="pz-b" data-a="s" title="Taille de ce bouton">↕</span>`;
+ if(!isNav)b+=`<span class="pz-b" data-a="c" title="Couleur">🎨</span>`;if(el.classList.contains("btn"))b+=`<span class="pz-b" data-a="s" title="Taille de ce bouton">↕</span>`;else if(!isNav&&!el.classList.contains("vign"))b+=`<span class="pz-b" data-a="w" title="Largeur de ce cadre">↔</span>`;
  b+=`<span class="pz-b" data-a="h" title="${hid?"Réafficher":"Masquer"}">${hid?"🚫":"👁"}</span>`;if(el.classList.contains("pz-space"))b+=`<span class="pz-b" data-a="del" title="Supprimer cet espace (ses boutons reprennent leur place)">🗑</span>`;t.innerHTML=b;
  t.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
   if(a==="h"){if(UI.hidden[x.id])delete UI.hidden[x.id];else{if(pzLocked(x.id)){alert("Cet élément ne peut pas être masqué : il permet de régler et de sauvegarder l'outil.");return}UI.hidden[x.id]={label:x.label,view:isNav?"Menu":(VIEW_LBL[S.view]||S.view)}}uiSave();render();return}
   if(a==="c"){pzColor(x,e.target);return}
   if(a==="del"){const v=S.view||"accueil";const id=el.dataset.space;UI.spaces[v]=(UI.spaces[v]||[]).filter(z=>z.id!==id);delete UI.order[v+":space:"+id];uiSave();render();return}
   if(a==="s"){pzSize(x,e.target);return}
+  if(a==="w"){pzWidth(x,e.target);return}
   if(a==="L"||a==="R"){const cols=[...document.querySelectorAll(`[data-pzgrp="${CSS.escape(c.grp)}"]`)];const ci=cols.indexOf(el.parentElement);const to=cols[ci+(a==="L"?-1:1)];if(!to)return;
    const i=[...el.parentElement.children].filter(y=>y.dataset.pzid).indexOf(el);const tl=[...to.children].filter(y=>y.dataset.pzid);if(tl[i])tl[i].before(el);else to.appendChild(el);pzSaveGrp(c.grp);render();return}
   const sib=[...document.querySelectorAll(`[data-pzg="${CSS.escape(c.grp)}"]`)].filter(y=>!y.classList.contains("pz-drag"));const i=sib.indexOf(el),j=i+(+a);if(j<0||j>=sib.length)return;
@@ -1093,7 +1094,7 @@ function pzTools(x,c){const t=document.createElement("span");t.className="pz-t";
  const g=t.querySelector(".pz-grip");g.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();el.classList.add("pz-drag");document.body.classList.add("pz-dragging");
   const mv=ev=>{const u=document.elementFromPoint(ev.clientX,ev.clientY);if(!u)return;const o=pzUp(u,c.grp);
    if(o&&o!==el&&!el.contains(o)){const r=o.getBoundingClientRect();const hz=o.parentElement&&o.parentElement.dataset.pzh==="1";const before=hz?ev.clientX<r.left+r.width/2:ev.clientY<r.top+r.height/2;if(before)o.before(el);else o.after(el);return}
-   if(!o){const col=u.closest(`[data-pzgrp="${CSS.escape(c.grp)}"]`);if(col&&col!==el.parentElement&&!el.contains(col))col.appendChild(el)}};
+   if(!o){const col=u.closest(`[data-pzgrp="${CSS.escape(c.grp)}"]`);if(col&&!el.contains(col)){let ch=u;while(ch&&ch.parentElement!==col)ch=ch.parentElement;if(ch&&ch!==el&&!ch.classList.contains("pz-t")){const r=ch.getBoundingClientRect();if(ch.classList.contains("head")||ev.clientY>r.top+r.height/2)ch.after(el);else ch.before(el)}else if(col!==el.parentElement)col.appendChild(el)}}};
   const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);el.classList.remove("pz-drag");document.body.classList.remove("pz-dragging");pzSaveGrp(c.grp);render()};
   document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)});
  el.appendChild(t)}
@@ -1107,17 +1108,24 @@ function pzSize(x,anchor){document.querySelectorAll(".pz-pop").forEach(p=>p.remo
  p.innerHTML=`<div class="pz-l" style="margin-top:0">Taille de « ${h(x.label.slice(0,30))} »</div><div class="pz-seg">${[["petit","Petite"],["","Normale"],["grand","Grande"],["tgrand","Très grande"]].map(([k,l])=>`<button data-s="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div><div class="pz-acts"><span class="hint" style="color:#cfd9e4">Seulement ce bouton.</span><button class="sbtn ok" data-x>Fermer</button></div>`;
  document.body.appendChild(p);const r=anchor.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-120))+"px";p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,r.bottom+6))+"px";
  p.addEventListener("click",e=>{e.stopPropagation();const d=e.target.dataset||{};if("x" in d){p.remove();return}if("s" in d){if(d.s)UI.sizes[x.id]=d.s;else delete UI.sizes[x.id];uiSave();p.remove();render()}})}
+function pzWidth(x,anchor){document.querySelectorAll(".pz-pop").forEach(p=>p.remove());const p=document.createElement("div");p.className="pz-pop";const cur=UI.widths[x.id]||100;
+ p.innerHTML=`<div class="pz-l" style="margin-top:0">Largeur de « ${h(x.label.slice(0,30))} »</div><input type="range" min="20" max="100" step="5" value="${cur}" style="width:100%"><div class="hint" style="color:#cfd9e4"><b class="pzw">${cur} %</b> · réduit, le cadre laisse la place à côté de lui pour un autre cadre réduit.</div><div class="pz-acts"><button class="sbtn" data-full>Pleine largeur</button><button class="sbtn ok" data-x>Fermer</button></div>`;
+ document.body.appendChild(p);const r=anchor.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left-120))+"px";p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,r.bottom+6))+"px";
+ const rg=p.querySelector("input");const set=v=>{if(v>=100)delete UI.widths[x.id];else UI.widths[x.id]=v;uiSave()};
+ rg.oninput=()=>{const v=+rg.value;p.querySelector(".pzw").textContent=v+" %";const el=document.querySelector(`[data-pzid="${CSS.escape(x.id)}"]`);if(el){if(v<100){el.style.display="inline-block";el.style.verticalAlign="top";el.style.width=`calc(${v}% - 14px)`;el.style.marginRight="10px"}else{el.style.display="";el.style.width="";el.style.marginRight=""}}};
+ rg.onchange=()=>set(+rg.value);
+ p.addEventListener("click",e=>{e.stopPropagation();const d=e.target.dataset||{};if("x" in d){p.remove();render();return}if("full" in d){set(100);p.remove();render()}})}
 function pzToggle(on){if(!document.getElementById("main"))return;const b=document.body;const v=on===undefined?!b.classList.contains("pz-edit"):on;b.classList.toggle("pz-edit",v);S.pzSel=null;if(!v){["pzpanel"].forEach(i=>{const p=document.getElementById(i);if(p)p.remove()});document.querySelectorAll(".pz-pop").forEach(p=>p.remove())}render()}
 function pzAddSpace(){const v=S.view||"accueil";const l=UI.spaces[v]=UI.spaces[v]||[];const n=(l.reduce((a,z)=>Math.max(a,z.n),0))+1;l.push({id:uid(),n});uiSave();render();toast("Espace ajouté : déplacez-le (⠿ ▲▼ ◀▶), puis faites glisser des boutons dedans")}
 function pzSet(k,v){UI[k]=v;uiSave();render()}
-function pzReset(){if(!confirm("Revenir à l'affichage d'origine ?\n\nL'ordre, les éléments masqués, les couleurs, la forme et la taille des boutons sont remis comme au départ. Vos groupes et vos notes ne changent pas."))return;const pn=UI.panel;UI={order:{},hidden:{},colors:{},sizes:{},spaces:{},panel:pn};uiSave();render();toast("Affichage d'origine rétabli")}
+function pzReset(){if(!confirm("Revenir à l'affichage d'origine ?\n\nL'ordre, les éléments masqués, les couleurs, la forme et la taille des boutons sont remis comme au départ. Vos groupes et vos notes ne changent pas."))return;const pn=UI.panel;UI={order:{},hidden:{},colors:{},sizes:{},spaces:{},widths:{},panel:pn};uiSave();render();toast("Affichage d'origine rétabli")}
 function pzShow(id){delete UI.hidden[id];uiSave();render()}
 function pzPlace(p){const P=UI.panel;if(!P)return;const x=Math.max(0,Math.min(innerWidth-80,P.x)),y=Math.max(0,Math.min(innerHeight-40,P.y));p.style.left=x+"px";p.style.top=y+"px";p.style.right="auto";p.style.bottom="auto"}
 function pzPanel(){let p=document.getElementById("pzpanel");if(!p){p=document.createElement("div");p.id="pzpanel";document.body.appendChild(p)}
  const hid=Object.entries(UI.hidden);const acc=UI.accent||"#b5452b";const sel=(k,v,d)=>(UI[k]||d)===v?"on":"";
  p.className=S.pzMin?"min":"";
  p.innerHTML=`<div class="pz-h" title="Faire glisser pour déplacer le panneau"><span class="pz-move">✥</span><b style="flex:1">🎨 Personnaliser</b><button class="sbtn" onclick="S.pzMin=!S.pzMin;pzPanel()">${S.pzMin?"▴ Ouvrir":"▾ Réduire"}</button></div>
- <div class="pz-body"><div class="hint">Faites glisser ce panneau par sa barre du haut (✥) pour voir ce qu'il cache. Cadres : barre <b>⠿</b> glisser, <b>▲▼</b> monter / descendre, <b>◀▶</b> changer de colonne, <b>🎨</b> couleur, <b>👁</b> masquer. <b>Boutons</b> : faites-les glisser par leur ⠿ (vers une autre rangée aussi), ou touchez-en un pour sa barre complète (◀▶, 🎨 couleur, ↕ taille de ce bouton, 👁). Les sous-cadres (Supports, Fiches synthèse, Formateur) passent d'une rangée à l'autre de la même façon. Changez de page avec le menu.</div>
+ <div class="pz-body"><div class="hint">Faites glisser ce panneau par sa barre du haut (✥) pour voir ce qu'il cache. Cadres : barre <b>⠿</b> glisser, <b>▲▼</b> monter / descendre, <b>◀▶</b> changer de colonne, <b>🎨</b> couleur, <b>👁</b> masquer. <b>Boutons</b> : faites-les glisser par leur ⠿ (vers une autre rangée aussi), ou touchez-en un pour sa barre complète (◀▶, 🎨 couleur, ↕ taille de ce bouton, 👁). <b>↔</b> dans la barre d'un cadre règle sa largeur : deux cadres réduits se placent côte à côte. Les sous-cadres (Supports, Fiches synthèse, Formateur) passent d'une rangée à l'autre de la même façon. Changez de page avec le menu.</div>
  <div class="pz-l">Espaces pour boutons</div><button class="sbtn ok" style="width:100%" onclick="pzAddSpace()">➕ Ajouter un espace pour boutons sur cette page</button><div class="hint" style="margin-top:4px">Un espace se place où vous voulez (à côté d'un cadre, dans une colonne) ; déposez-y des boutons. Vide, il ne s'affiche pas en dehors de la personnalisation.</div>
  <div class="pz-l">Couleur des boutons principaux</div><div class="pz-sw">${ACCENTS.map(([c,n])=>`<span title="${n}" style="background:${c}" class="${acc.toLowerCase()===c?"on":""}" onclick="pzSet('accent','${c}')"></span>`).join("")}<input type="color" value="${acc}" title="Autre couleur" onchange="pzSet('accent',this.value)"></div>
  <div class="pz-l">Forme des boutons</div><div class="pz-seg"><button class="${sel("shape","carre","arrondi")}" onclick="pzSet('shape','carre')">Carrée</button><button class="${sel("shape","arrondi","arrondi")}" onclick="pzSet('shape','arrondi')">Arrondie</button><button class="${sel("shape","pilule","arrondi")}" onclick="pzSet('shape','pilule')">Pilule</button></div>
