@@ -472,7 +472,7 @@ function renderSide(){const g=cur();const el=document.getElementById("side");if(
  <nav>${nav.map(([v,i,l])=>`<a class="${S.view===v||(v==="evals"&&["evaledit","saisie"].includes(S.view))||(v==="progression"&&S.view==="seance")||(v==="groupe"&&S.view==="eleve")?"on":""} ${!g&&!["reglages"].includes(v)?"off":""} ${v==="reglages"&&!isAdmin()?"off":""} ${v==="calendrier"&&!isAdmin()?"off":""}" onclick="go('${v}')"><span class="ic">${i}</span>${l}</a>`).join("")}</nav>
  <div class="side-foot" id="sidefoot"></div>`;renderSideFoot()}
 function renderSideFoot(){const el=document.getElementById("sidefoot");if(!el)return;const u=D.updated?new Date(D.updated).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"jamais";
- el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button><button class="sbtn" onclick="pzToggle()">🎨 Personnaliser</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version TEST du 04/12 (6)</div>`}
+ el.innerHTML=`<b>💾 Enregistré sur cet appareil</b>${u}${fileHandle?`<br>${S.fileOk===false?"⚠️ Fichier lié non accessible":"✓ Fichier lié à jour"}`:""}<div class="row"><button class="sbtn" onclick="exportFile()">Sauvegarder dans un fichier</button><button class="sbtn" onclick="lockNow()">🔒 Verrouiller</button><button class="sbtn" onclick="pzToggle()">🎨 Personnaliser</button></div><div style="margin-top:6px;font-size:11.5px;color:#9fb0c2">${ROLE==="remp"?"Connecté : remplaçant":"Connecté : administrateur"} · <a href="mode-emploi.html" target="_blank" style="color:#cfd9e4">Mode d'emploi</a> · version TEST du 04/12 (7)</div>`}
 function lockNow(){ROLE=null;renderLock()}
 document.addEventListener("click",()=>{if(S.ddOpen){S.ddOpen=false;renderSide()}});
 function toast(t){const d=document.createElement("div");d.className="ok-msg";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
@@ -570,7 +570,7 @@ function vSeance(g){const s=D.seances.find(x=>x.id===S.param);if(!s)return vProg
  <div class="card"><div class="lbl">Compétences</div><div><b style="font-size:13px">Vues :</b> ${(s.comps||[]).map(c=>`<span class="tag v">${keyLabel(c)} ${h(compName(c,g))}</span>`).join("")||'<span class="empty">aucune</span>'}</div>
  <div style="margin-top:6px"><b style="font-size:13px">Évaluées :</b> ${[...new Set(evs.flatMap(e=>e.ex.flatMap(x=>x.comps||[])))].map(c=>`<span class="tag e">${keyLabel(c)}</span>`).join("")||'<span class="empty">aucune évaluation liée</span>'}</div>
  <div style="margin-top:6px"><b style="font-size:13px">Savoirs associés :</b> ${savTags(s.savoirs,g)||'<span class="empty">aucun</span>'}</div></div>
- <div class="card"><div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Documents de la séance</div>${isAdmin()?`<div class="row"><button class="btn s" onclick="editDocs('${s.id}')">🔗 Flécher mes documents</button><button class="btn s" onclick="editVign('${s.id}')">🖼 ${s.vignette?"Changer la vignette":"Ajouter une vignette"}</button></div>`:""}</div>${docsBlock(s,"seance")}</div>
+ <div class="card"><div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Documents de la séance</div>${isAdmin()?`<div class="row"><button class="btn s" onclick="editDocs('${s.id}')">🔗 Flécher mes documents</button><button class="btn s" onclick="editVign('${s.id}')">🖼 ${s.vignette?"Changer l’aperçu":"Ajouter un aperçu"}</button></div>`:""}</div>${docsBlock(s,"seance")}</div>
  <div class="card"><div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Évaluations de la séance</div>${isAdmin()?`<button class="btn s p" onclick="newEval('${s.id}')">➕ Créer une évaluation</button>`:""}</div>
  ${evs.length?`<table>${evs.map(e=>evalRow(e)).join("")}</table>`:'<div class="empty">Aucune évaluation liée à cette séance.</div>'}</div>
  ${s.done&&(s.done.absents||[]).length?`<div class="card"><div class="lbl">Absents à cette séance</div>${s.done.absents.map(id=>{const x=findStudent(id);return x?`<span class="tag">${stName(x)}</span>`:""}).join("")}<div class="hint">Les compétences vues passent dans leur rattrapage (fiche du jeune).</div></div>`:""}`}
@@ -1019,7 +1019,7 @@ function copyOfficial(){let s=null;try{s=localStorage.getItem(OFF_KEY)}catch(e){
  const n=(d.groups||[]).length;
  if(!confirm(`Copier vos ${n} groupe(s) de la version officielle dans la version de test ?\n\nVotre version officielle n'est pas modifiée.`+(D.groups.length?"\nLes données actuelles de la version de test seront remplacées.":"")))return;
  D=Object.assign(blank(),d);S.gid=(D.groups.find(g=>!g.archive)||{}).id||null;save("Groupes copiés depuis la version officielle");go("accueil")}
-function uiLoad(){let u;try{u=JSON.parse(localStorage.getItem(UIK)||"{}")||{}}catch(e){u={}}u.order=u.order||{};u.hidden=u.hidden||{};u.colors=u.colors||{};u.sizes=u.sizes||{};return u}
+function uiLoad(){let u;try{u=JSON.parse((localStorage.getItem(UIK)||"{}").split("Changer la vignette").join("Changer l’aperçu").split("Ajouter une vignette").join("Ajouter un aperçu"))||{}}catch(e){u={}}u.order=u.order||{};u.hidden=u.hidden||{};u.colors=u.colors||{};u.sizes=u.sizes||{};return u}
 let UI=uiLoad();
 function uiSave(){try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}}
 const ACCENTS=[["#b5452b","Brique (origine)"],["#2e8b57","Vert"],["#1f5fa8","Bleu"],["#0f7c86","Turquoise"],["#e07b1a","Orange"],["#7a4fa0","Violet"],["#8e2441","Bordeaux"],["#51606f","Ardoise"],["#c9a227","Jaune"],["#d4577a","Rose"]];
@@ -1136,17 +1136,17 @@ function vignCard(s,where){const v=s.vignette;if(!v||!v.img||(v.where&&v.where[w
  <a ${v.url?`href="${h(v.url)}" target="_blank" rel="noopener"`:""} class="vimg" style="width:${z}px;max-width:100%"><img src="${v.img}" alt="Page du document"></a></div>`}
 function vignSize(id,v){const s=D.seances.find(x=>x.id===id);if(s&&s.vignette){s.vignette.px=+v;save()}}
 function editVign(id){const s=D.seances.find(x=>x.id===id);const docs=s.docs||[];const v=s.vignette||{};let img=v.img||"",pdf=null;
- const bg=modal(`<h2>Vignette d'un document</h2><div class="consigne">Affichez une page d'un document (première page du dossier ressource, fiche synthèse…) dans un cadre, sur l'accueil et sur la page de la séance. Choisissez le fichier <b>PDF ou image</b> sur cet appareil, puis la page. L'outil garde une image de cette page ; en touchant l'image, on ouvre le document fléché.</div>
+ const bg=modal(`<h2>Aperçu d’un document</h2><div class="consigne">Affichez une page d'un document (première page du dossier ressource, fiche synthèse…) dans un cadre, sur l'accueil et sur la page de la séance. Choisissez le fichier <b>PDF ou image</b> sur cet appareil, puis la page. L'outil garde une image de cette page ; en touchant l'image, on ouvre le document fléché.</div>
  <label class="f">Document fléché (pour le lien)</label><select id="vd"><option value="">— aucun lien —</option>${docs.map((d,i)=>`<option value="${i}" ${v.url&&v.url===d.url?"selected":""}>${DOC_ICONS[d.kind]||"📄"} ${h(d.label||d.kind)} · ${h(DOC_TYPES[d.type||"support"])}</option>`).join("")}</select>
  <label class="f">Nom affiché</label><input type="text" id="vl" value="${h(v.label||"")}" placeholder="ex. Dossier ressource">
  <label class="f">Fichier (PDF ou image)</label><input type="file" id="vf" accept="application/pdf,image/*">
  <div class="row" style="align-items:flex-end"><div><label class="f">Page</label><input type="number" id="vp" min="1" value="${v.page||1}" style="width:90px"></div><div id="vn" class="hint" style="padding-bottom:10px"></div></div>
  <div id="vprev" class="vprev">${img?`<img src="${img}">`:'<span class="hint">Aperçu de la page</span>'}</div>
  <label class="f">Afficher sur</label><label class="cbx"><input type="checkbox" id="wa" ${(v.where||{}).accueil===false?"":"checked"}> l'accueil (quand c'est la séance proposée)</label><label class="cbx"><input type="checkbox" id="ws" ${(v.where||{}).seance===false?"":"checked"}> la page de la séance</label>
- ${s.vignette?`<button class="btn s danger" id="vdel" style="margin-top:8px">Retirer la vignette</button>`:""}`,bg=>{
+ ${s.vignette?`<button class="btn s danger" id="vdel" style="margin-top:8px">Retirer l’aperçu</button>`:""}`,bg=>{
   if(!img){alert("Choisissez d'abord le fichier (PDF ou image).");return false}const di=bg.querySelector("#vd").value;const d=di===""?null:docs[+di];
   s.vignette={img,label:bg.querySelector("#vl").value.trim()||(d?d.label||d.kind:"Document"),url:d?d.url:"",page:pdf?+bg.querySelector("#vp").value||1:(v.page&&!bg.querySelector("#vf").files[0]?v.page:null),where:{accueil:bg.querySelector("#wa").checked,seance:bg.querySelector("#ws").checked}};
-  save("Vignette enregistrée");render()},"Enregistrer",{init:bg=>{
+  save("Aperçu enregistré");render()},"Enregistrer",{init:bg=>{
   const pv=bg.querySelector("#vprev"),vn=bg.querySelector("#vn"),vp=bg.querySelector("#vp");
   bg.querySelector("#vd").onchange=e=>{const d=docs[+e.target.value];if(d&&!bg.querySelector("#vl").value)bg.querySelector("#vl").value=d.label||d.kind};
   const page=async()=>{if(!pdf)return;const n=Math.max(1,Math.min(pdf.numPages,+vp.value||1));vp.value=n;pv.innerHTML='<span class="hint">Préparation de la page…</span>';
@@ -1156,7 +1156,7 @@ function editVign(id){const s=D.seances.find(x=>x.id===id);const docs=s.docs||[]
   bg.querySelector("#vf").onchange=async e=>{const f=e.target.files[0];if(!f)return;pdf=null;
    if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){pv.innerHTML='<span class="hint">Lecture du PDF…</span>';try{const L=await loadPdfjs();pdf=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;vn.textContent=pdf.numPages+" page(s)";vp.max=pdf.numPages;await page()}catch(err){pv.innerHTML='<span class="hint">Impossible de lire ce PDF ici. Faites une capture d\'écran de la page et choisissez l\'image.</span>'}}
    else{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{img=canvasImg(im,im.naturalWidth,im.naturalHeight);pv.innerHTML=`<img src="${img}">`;vn.textContent="image";URL.revokeObjectURL(u)};im.src=u}};
-  const del=bg.querySelector("#vdel");if(del)del.onclick=()=>{if(!confirm("Retirer la vignette de cette séance ?"))return;delete s.vignette;save("Vignette retirée");bg.remove();render()}}})}
+  const del=bg.querySelector("#vdel");if(del)del.onclick=()=>{if(!confirm("Retirer l’aperçu de cette séance ?"))return;delete s.vignette;save("Aperçu retiré");bg.remove();render()}}})}
 </script>
 </body>
 </html>
