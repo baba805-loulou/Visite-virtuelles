@@ -68,6 +68,39 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
 .chrono .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900}
 .compteur{text-align:center;font-weight:800;font-size:22px}
 .compteur b{display:block;font-size:48px;color:var(--or)}
+.avec-image .deco-q{display:none}
+#blocImage{display:none}
+.avec-image #corpsQ{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;max-width:1600px;margin:0 auto;align-items:start}
+.avec-image #blocImage{display:block}
+#blocImage{text-align:center}
+#imgQ{display:block;width:auto;max-width:none;max-height:calc(100vh - 215px);border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:zoom-in;border:3px solid #fff}
+.avec-image.ecran{padding:10px 14px 70px}
+.avec-image .barre-haut{margin-bottom:6px}
+.avec-image .enonce{font-size:clamp(17px,2vw,30px);padding:10px 40px;margin-bottom:8px}
+.avec-image .milieu{position:absolute;right:14px;top:36px;margin:0;gap:0;z-index:3;flex-direction:column;align-items:center}
+.avec-image .enonce{margin:0 96px 8px 0;max-width:none}
+.avec-image .chrono{transform:scale(.45);margin:-33px}
+.avec-image .compteur{font-size:13px}.avec-image .compteur b{font-size:22px;display:inline;margin-right:4px}
+.avec-image .tuiles{grid-template-columns:1fr;gap:8px}
+.avec-image .tuile{min-height:50px;padding:8px 14px;font-size:clamp(15px,1.7vw,24px)}
+.avec-image .ordre{gap:6px}.avec-image .ordre .tuile{min-height:42px}
+.avec-image .repart{height:70px;gap:8px;margin-bottom:6px}.avec-image .repart .col{width:46px}.avec-image .repart .v{font-size:16px}
+.avec-image .grand-nombre{font-size:60px}
+.avec-image .equipes-saisie{margin-top:8px}
+.avec-image .eqs{grid-template-columns:1fr;gap:5px}
+.avec-image .eq{padding:4px 8px}.avec-image .eq .mini{padding:5px 10px}
+.avec-image #blocImage .info{display:none}
+.cadre-img{position:relative;display:inline-block;line-height:0}
+.dessin{cursor:crosshair;touch-action:none;border:2px dashed var(--or);border-radius:6px;margin-top:6px}
+.zone-juste{position:absolute;border:4px solid #19d36b;background:rgba(25,211,107,.22);border-radius:6px;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.pt-joueur{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;font-size:11px;line-height:16px;text-align:center}
+.pt-joueur.ok{background:#19d36b}.pt-joueur.ko{background:#e8394a}
+#calque{position:absolute;inset:0;pointer-events:none}
+.j-image{position:relative;display:block;line-height:0;margin-top:10px;touch-action:manipulation}
+.j-image img{width:100%;display:block;border-radius:10px;background:#fff}
+.j-marque{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(244,201,93,.55);border:4px solid #f4c95d;box-shadow:0 0 0 2px #14213d;pointer-events:none}
+#zoom{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#zoom img{max-width:96vw;max-height:94vh;background:#fff;border-radius:8px}
 .deco-q{font-size:80px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));animation:balance 3s ease-in-out infinite}
 @keyframes balance{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 .tuiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1300px;margin:0 auto}
@@ -168,6 +201,7 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
 <button class="son" id="btnSon" title="Bruitages (couper / remettre)">🔔</button>
 <div class="marque">Au p'tit pédago</div>
 <div class="toast" id="toast"></div>
+<div id="zoom"><img alt=""></div>
 
 <!-- ============ ACCUEIL ANIMATEUR ============ -->
 <section class="ecran" id="e-accueil">
@@ -270,8 +304,7 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
     <div class="deco-q" id="decoQ">🎅</div>
     <div class="compteur" id="blocCompteur"><b id="nbReponses">0</b>réponse(s)</div>
   </div>
-  <div id="zoneReponses"></div>
-  <div class="equipes-saisie" id="saisieEquipes"></div>
+  <div id="corpsQ"><div id="blocImage"><div class="cadre-img" id="cadreImg"><img id="imgQ" alt="" title="Cliquer pour agrandir (plein écran)"><div id="calque"></div></div><div class="info" style="text-align:center">🔍 clic = plein écran</div></div><div id="colDroite"><div id="zoneReponses"></div><div class="equipes-saisie" id="saisieEquipes"></div></div></div>
   <div class="pied" id="piedQuestion"></div>
 </section>
 
@@ -2796,6 +2829,15 @@ TOLERANCE: 0,5    (facultatif : écart accepté)
 Options facultatives sous une question :
 TEMPS: 30         (secondes, 20 par défaut)
 
+POINT: Touche le chauffe-eau sur le plan
+(image collée juste sous la question)
+ZONE: 40 20 55 45    (zone juste en % de l'image : gauche haut droite bas ;
+                      pas besoin de l'écrire : dessine-la à la souris dans l'aperçu)
+
+Photo ou plan : dans Word, colle l'image juste SOUS la question.
+Le jeu la retrouve dans le PDF et ajoute la ligne IMAGE: 1, IMAGE: 2…
+(tu peux déplacer ou supprimer ces lignes ici).
+
 Les lignes qui commencent par # sont ignorées.
 2 à 6 réponses pour Q:, 2 à 6 éléments pour CLASSEMENT:.`;
 
@@ -2831,6 +2873,13 @@ VF: Sur une façade, on peut lire les longueurs des cloisons intérieures.
 REPONSE: FAUX
 TEMPS: 15`;
 
+let IMAGES = [];
+/* Les images sont gardées dans la base du navigateur (IndexedDB), trop lourdes pour localStorage */
+const BaseImages = {
+  ouvrir(){ return new Promise((ok,ko)=>{ const r=indexedDB.open('lutins',1); r.onupgradeneeded=()=>r.result.createObjectStore('images'); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); },
+  async ecrire(liste){ try{ const db=await this.ouvrir(); await new Promise((ok,ko)=>{ const t=db.transaction('images','readwrite'); t.objectStore('images').put(liste,'quiz'); t.oncomplete=ok; t.onerror=()=>ko(t.error); }); }catch(e){ toast('Images non gardées : réimporte le PDF à la prochaine ouverture.',5000); } },
+  async lire(){ try{ const db=await this.ouvrir(); return await new Promise(ok=>{ const r=db.transaction('images').objectStore('images').get('quiz'); r.onsuccess=()=>ok(r.result||[]); r.onerror=()=>ok([]); }); }catch(e){ return []; } }
+};
 function nombreFr(s){ if(s==null) return NaN; s=String(s).replace(/\s/g,'').replace(',','.'); return s===''?NaN:Number(s); }
 
 /** Transforme le texte en quiz {titre, questions[], erreurs[]} */
@@ -2850,6 +2899,8 @@ function lireFormat(texte){
     if((m = K.match(/^(Q|QUESTION|QCM)\s*\d*\s*[:：]/))){ fin(); q={type:'choix',texte:l.slice(l.search(/[:：]/)+1).trim(),options:[],bonnes:[],ligne:i+1}; dernier='texte'; return; }
     if((m = K.match(/^(VF|VRAI\s*[-\/ OU]*\s*FAUX)\s*\d*\s*[:：]/))){ fin(); q={type:'vf',texte:l.slice(l.search(/[:：]/)+1).trim(),reponse:null,ligne:i+1}; dernier='texte'; return; }
     if((m = K.match(/^(CLASSEMENT|ORDRE|CLASSER)\s*\d*\s*[:：]/))){ fin(); q={type:'ordre',texte:l.slice(l.search(/[:：]/)+1).trim(),elements:[],ligne:i+1}; dernier='texte'; return; }
+    if((m = K.match(/^(POINT|TOUCHE|CLIC|TROUVE)\s*\d*\s*[:：]/))){ fin(); q={type:'point',texte:l.slice(l.search(/[:：]/)+1).trim(),zone:null,ligne:i+1}; dernier='texte'; return; }
+    if((m = K.match(/^ZONE\s*[:：]/))){ const v=(l.slice(l.search(/[:：]/)+1).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.')); if(v.length===4) q.zone=[Math.min(v[0],v[2]),Math.min(v[1],v[3]),Math.max(v[0],v[2]),Math.max(v[1],v[3])].map(x=>Math.max(0,Math.min(100,x))); dernier=null; return; }
     if((m = K.match(/^(NOMBRE|CHIFFRE|CALCUL)\s*\d*\s*[:：]/))){ fin(); q={type:'nombre',texte:l.slice(l.search(/[:：]/)+1).trim(),reponse:NaN,tolerance:0,ligne:i+1}; dernier='texte'; return; }
     if(!q) return; // texte avant la première question : ignoré (consignes du modèle)
     if((m = K.match(/^(REPONSE|BONNE REPONSE)\s*[:：]\s*(.*)$/))){
@@ -2859,6 +2910,7 @@ function lireFormat(texte){
       dernier=null; return;
     }
     if((m = K.match(/^TOLERANCE\s*[:：]\s*(.*)$/))){ q.tolerance = Math.abs(nombreFr(l.slice(l.search(/[:：]/)+1).replace(/[^\d,.\s]/g,''))) || 0; dernier=null; return; }
+    if((m = K.match(/^IMAGE\s*[:：]\s*(\d+)/))){ if(IMAGES[+m[1]-1]) q.image=+m[1]; dernier=null; return; }
     if((m = K.match(/^TEMPS\s*[:：]\s*(\d+)/))){ q.temps = Math.max(5, Math.min(240, +m[1])); dernier=null; return; }
     if(q.type==='choix' && (m = l.match(/^([A-Fa-f])\s*[).\-–:]\s*(.*)$/))){
       let t=m[2].trim(), bonne=false;
@@ -2887,6 +2939,8 @@ function lireFormat(texte){
     }
     if(q.type==='vf' && q.reponse===null){ quiz.erreurs.push(`${ou} : écrire REPONSE: VRAI ou REPONSE: FAUX.`); return false; }
     if(q.type==='ordre' && (q.elements.length<2||q.elements.length>6)){ quiz.erreurs.push(`${ou} : il faut de 2 à 6 éléments 1) 2) 3)…`); return false; }
+    if(q.type==='point' && !q.image){ quiz.erreurs.push(`${ou} : POINT sans image (colle l'image sous la question).`); return false; }
+    if(q.type==='point' && !q.zone){ quiz.erreurs.push(`${ou} : zone juste pas encore placée : dessine-la sur l'image dans l'aperçu.`); }
     if(q.type==='nombre' && isNaN(q.reponse)){ quiz.erreurs.push(`${ou} : écrire REPONSE: suivi d'un nombre.`); return false; }
     return true;
   });
@@ -2900,7 +2954,9 @@ function versTexte(quiz){
     if(q.type==='choix'){ out.push('Q: '+q.texte); q.options.forEach((o,i)=>out.push(`${LETTRES[i]}) ${o}${q.bonnes.includes(i)?' *':''}`)); }
     if(q.type==='vf'){ out.push('VF: '+q.texte,'REPONSE: '+(q.reponse?'VRAI':'FAUX')); }
     if(q.type==='ordre'){ out.push('CLASSEMENT: '+q.texte); q.elements.forEach((o,i)=>out.push(`${i+1}) ${o}`)); }
+    if(q.type==='point'){ out.push('POINT: '+q.texte); if(q.zone) out.push('ZONE: '+q.zone.map(x=>Math.round(x*10)/10).join(' ')); }
     if(q.type==='nombre'){ out.push('NOMBRE: '+q.texte,'REPONSE: '+String(q.reponse).replace('.',',')); if(q.tolerance) out.push('TOLERANCE: '+String(q.tolerance).replace('.',',')); }
+    if(q.image) out.push('IMAGE: '+q.image);
     if(q.temps) out.push('TEMPS: '+q.temps);
     out.push('');
   });
@@ -2913,9 +2969,10 @@ async function textePdf(fichier){
   if(!textePdf._w){ const src=$('#pdfWorkerSrc').textContent; textePdf._w=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); pdfjsLib.GlobalWorkerOptions.workerSrc=textePdf._w; }
   const data = new Uint8Array(await fichier.arrayBuffer());
   const doc = await pdfjsLib.getDocument({data, isEvalSupported:false}).promise;
-  const toutes=[];
+  const toutes=[], images=[];
   for(let p=1;p<=doc.numPages;p++){
     const page = await doc.getPage(p); const tc = await page.getTextContent();
+    const imgs = await imagesPage(page, images);
     // on ignore le texte en biais (filigranes)
     const items = tc.items.filter(it=>it.str && it.str.trim()!=='' && Math.abs(it.transform[1])<0.01 && Math.abs(it.transform[2])<0.01);
     items.sort((a,b)=> (b.transform[5]-a.transform[5]) || (a.transform[4]-b.transform[4]));
@@ -2926,8 +2983,10 @@ async function textePdf(fichier){
       if(!L){ L={y,items:[]}; lignes.push(L); }
       L.items.push(it);
     }
+    imgs.forEach(im=>lignes.push({y:im.haut, image:im.n, items:[]}));
     lignes.sort((a,b)=>b.y-a.y);
     for(const L of lignes){
+      if(L.image){ toutes.push('IMAGE: '+L.image); continue; }
       L.items.sort((a,b)=>a.transform[4]-b.transform[4]);
       let s='', finX=null;
       for(const it of L.items){
@@ -2939,7 +2998,79 @@ async function textePdf(fichier){
     }
     toutes.push('');
   }
-  return toutes.join('\n');
+  return {texte:toutes.join('\n'), images};
+}
+/* Repère les images (photos, plans collés dans Word) d'une page, les découpe en JPEG.
+   Renvoie [{n, haut}] : n = numéro d'image (à partir de 1), haut = ordonnée du haut de l'image. */
+async function imagesPage(page, images){
+  const ops = await page.getOperatorList(), O = pdfjsLib.OPS, U = pdfjsLib.Util;
+  let ctm=[1,0,0,1,0,0]; const pile=[], boites=[];
+  const PEINT = new Set([O.paintImageXObject, O.paintInlineImageXObject, O.paintJpegXObject, O.paintImageXObjectRepeat].filter(x=>x!=null));
+  for(let i=0;i<ops.fnArray.length;i++){
+    const f=ops.fnArray[i];
+    if(f===O.save) pile.push(ctm.slice());
+    else if(f===O.restore) ctm = pile.pop() || [1,0,0,1,0,0];
+    else if(f===O.transform) ctm = U.transform(ctm, ops.argsArray[i]);
+    else if(f===O.paintFormXObjectBegin && ops.argsArray[i] && ops.argsArray[i][0]){ pile.push(ctm.slice()); ctm = U.transform(ctm, ops.argsArray[i][0]); }
+    else if(f===O.paintFormXObjectEnd) ctm = pile.pop() || [1,0,0,1,0,0];
+    else if(PEINT.has(f)){
+      const pts=[[0,0],[1,0],[0,1],[1,1]].map(([x,y])=>U.applyTransform([x,y],ctm));
+      const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+      const b=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+      if(b[2]-b[0] >= 60 && b[3]-b[1] >= 40) boites.push({b, id:ops.argsArray[i]&&ops.argsArray[i][0], ctm:ctm.slice()}); // on ignore les petits logos et puces
+    }
+  }
+  if(!boites.length) return [];
+  const res=[];
+  // 1. d'abord l'image d'origine, en pleine résolution (meilleure lisibilité des plans)
+  const restantes=[];
+  for(const bo of boites){
+    const url = imageOrigine(page, bo);
+    if(url){ images.push(url); res.push({n:images.length, haut:bo.b[3]+0.5}); } else restantes.push(bo);
+  }
+  if(!restantes.length) return res;
+  // 2. sinon, on découpe la zone de la page rendue en haute définition
+  const vp = page.getViewport({scale:4});
+  const cv=document.createElement('canvas'); cv.width=Math.ceil(vp.width); cv.height=Math.ceil(vp.height);
+  const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext:cx, viewport:vp}).promise;
+  for(const {b} of restantes){
+    const r = vp.convertToViewportRectangle(b);
+    const x=Math.max(0,Math.min(r[0],r[2])), y=Math.max(0,Math.min(r[1],r[3]));
+    const w=Math.min(cv.width-x,Math.abs(r[2]-r[0])), h=Math.min(cv.height-y,Math.abs(r[3]-r[1]));
+    if(w<20||h<20) continue;
+    const k=Math.min(1, 2400/Math.max(w,h)), out=document.createElement('canvas');
+    out.width=Math.round(w*k); out.height=Math.round(h*k);
+    out.getContext('2d').drawImage(cv,x,y,w,h,0,0,out.width,out.height);
+    images.push(out.toDataURL('image/jpeg',.92));
+    res.push({n:images.length, haut:b[3]+0.5});
+  }
+  return res;
+}
+function imageOrigine(page, bo){
+  try{
+    if(typeof bo.id!=='string') return null;
+    const st = bo.id.startsWith('g_') ? page.commonObjs : page.objs;
+    if(!st.has(bo.id)) return null;
+    const im = st.get(bo.id); if(!im || !im.width || !im.height) return null;
+    const c=bo.ctm; if(Math.abs(c[1])>1e-6 || Math.abs(c[2])>1e-6 || c[0]<0) return null; // image tournée : on passe par le découpage
+    const W=im.width, H=im.height, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+    if(im.bitmap){ x.drawImage(im.bitmap,0,0); }
+    else if(im.data){
+      const id=x.createImageData(W,H), d=id.data, s=im.data, n=W*H;
+      if(im.kind===3 || s.length===n*4){ d.set(s.subarray ? s.subarray(0,n*4) : s.slice(0,n*4)); }
+      else if(im.kind===2 || s.length===n*3){ for(let i=0,j=0;i<n;i++,j+=3){ d[i*4]=s[j]; d[i*4+1]=s[j+1]; d[i*4+2]=s[j+2]; d[i*4+3]=255; } }
+      else return null;
+      x.putImageData(id,0,0);
+    } else return null;
+    let out=cv;
+    if(c[3]<0){ const f=document.createElement('canvas'); f.width=W; f.height=H; const fx=f.getContext('2d'); fx.translate(0,H); fx.scale(1,-1); fx.drawImage(cv,0,0); out=f; }
+    const k=Math.min(1, 2400/Math.max(W,H));
+    if(k<1){ const r=document.createElement('canvas'); r.width=Math.round(W*k); r.height=Math.round(H*k); const rx=r.getContext('2d'); rx.imageSmoothingQuality='high'; rx.drawImage(out,0,0,r.width,r.height); out=r; }
+    // fond blanc (images avec transparence)
+    const fin=document.createElement('canvas'); fin.width=out.width; fin.height=out.height; const fx=fin.getContext('2d'); fx.fillStyle='#fff'; fx.fillRect(0,0,fin.width,fin.height); fx.drawImage(out,0,0);
+    return fin.toDataURL('image/jpeg',.92);
+  }catch(e){ console.warn('image', e); return null; }
 }
 
 /* =====================================================================
@@ -3016,20 +3147,21 @@ const A = {
 
 function chargerQuiz(q, source){
   A.quiz=q; localStorage.setItem('lutins_quiz', versTexte(q));
+  BaseImages.ecrire(IMAGES);
   majEtatQuiz(source);
 }
 function majEtatQuiz(source){
   const q=A.quiz, n=q?q.questions.length:0;
-  const types={choix:0,vf:0,ordre:0,nombre:0}; if(q) q.questions.forEach(x=>types[x.type]++);
+  const types={choix:0,vf:0,ordre:0,nombre:0,point:0}; if(q) q.questions.forEach(x=>types[x.type]++);
   $('#etatQuiz').innerHTML = n ? `<b>${esc(q.titre||'Quiz sans titre')}</b> – ${n} question(s)${source?' <span class="ok">('+esc(source)+')</span>':''}<br>
-    <span class="info">${types.choix} à choix · ${types.vf} vrai/faux · ${types.ordre} classement · ${types.nombre} nombre</span>` : '<span class="err">Aucune question chargée.</span>';
+    <span class="info">${types.choix} à choix · ${types.vf} vrai/faux · ${types.ordre} classement · ${types.nombre} nombre${types.point?' · '+types.point+' touche l\'image':''}${q.questions.some(x=>x.image)?' · '+q.questions.filter(x=>x.image).length+' avec image':''}</span>` : '<span class="err">Aucune question chargée.</span>';
   $('#btnLancer').disabled = !n;
 }
 (function initQuiz(){
   const sauve = localStorage.getItem('lutins_quiz');
-  const q = lireFormat(sauve || EXEMPLE);
-  A.quiz = q.questions.length ? q : lireFormat(EXEMPLE);
-  majEtatQuiz(sauve ? 'dernier quiz utilisé' : 'exemple');
+  const go=()=>{ const q = lireFormat(sauve || EXEMPLE); A.quiz = q.questions.length ? q : lireFormat(EXEMPLE); majEtatQuiz(sauve ? 'dernier quiz utilisé' : 'exemple'); };
+  go();
+  if(sauve && /^IMAGE\s*:/m.test(sauve)) BaseImages.lire().then(l=>{ IMAGES=l||[]; go(); });
 })();
 
 $$('.option[data-mode]').forEach(o=>o.onclick=()=>{ $$('.option[data-mode]').forEach(x=>x.classList.toggle('sel',x===o)); A.mode=o.dataset.mode; });
@@ -3039,10 +3171,10 @@ $('#fPdf').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   toast('Lecture du PDF…',8000);
   try{
-    const t = await textePdf(f); const q=lireFormat(t);
+    const lu = await textePdf(f); IMAGES = lu.images; const t = lu.texte; const q=lireFormat(t);
     if(!q.questions.length){ toast('Aucune question trouvée dans ce PDF.',4000); ouvrirEditeur(t, q); return; }
-    chargerQuiz(q, f.name); toast(`${q.questions.length} question(s) importée(s)`);
-    if(q.erreurs.length) ouvrirEditeur(versTexte(q)+'\n# --- Questions non reconnues ---\n# '+q.erreurs.join('\n# '), q);
+    chargerQuiz(q, f.name); const ni=q.questions.filter(x=>x.image).length; toast(`${q.questions.length} question(s) importée(s)`+(ni?` dont ${ni} avec image`:''));
+    if(q.erreurs.length) ouvrirEditeur(versTexte(q)+(q.erreurs.some(t=>!t.includes('zone juste'))?'\n# --- Questions non reconnues ---\n# '+q.erreurs.join('\n# '):''), q);
   }catch(err){ console.error(err); toast('Impossible de lire ce PDF : '+err.message,5000); }
 };
 $('#fTxt').onchange=async e=>{
@@ -3056,12 +3188,30 @@ function ouvrirEditeur(texte, q){
   $('#zoneTexte').value=texte; $('#aideFormat').textContent=AIDE_FORMAT; apercu(q||lireFormat(texte)); montrer('e-editeur');
 }
 function apercu(q){
-  const noms={choix:'Choix',vf:'Vrai/Faux',ordre:'Classement',nombre:'Nombre'};
+  apercu.q=q;
+  const noms={choix:'Choix',vf:'Vrai/Faux',ordre:'Classement',nombre:'Nombre',point:'Touche l\'image'};
+  const rep=x=> x.type==='choix'? x.bonnes.map(i=>x.options[i]).join(' / ') : x.type==='vf'? (x.reponse?'VRAI':'FAUX') : x.type==='ordre'? x.elements.join(' → ') : x.type==='point' ? (x.zone?'zone placée (tu peux la redessiner)':'⚠ dessine la zone juste sur l\'image ci-dessous') : String(x.reponse).replace('.',',')+(x.tolerance?' (± '+String(x.tolerance).replace('.',',')+')':'');
   $('#apercu').innerHTML = (q.erreurs.length?'<p class="err">⚠ '+q.erreurs.map(esc).join('<br>⚠ ')+'</p>':'')
    + `<p><b>${esc(q.titre||'Sans titre')}</b> – ${q.questions.length} question(s)</p><ol>`
-   + q.questions.map(x=>`<li><span class="pastille">${noms[x.type]}</span> ${esc(x.texte)}<br><span class="info">✔ ${esc(
-       x.type==='choix'? x.bonnes.map(i=>x.options[i]).join(' / ') : x.type==='vf'? (x.reponse?'VRAI':'FAUX') : x.type==='ordre'? x.elements.join(' → ') : String(x.reponse).replace('.',',')+(x.tolerance?' (± '+String(x.tolerance).replace('.',',')+')':'')
-     )}</span></li>`).join('') + '</ol>';
+   + q.questions.map((x,k)=>`<li><span class="pastille">${noms[x.type]}</span> ${esc(x.texte)}<br><span class="info">✔ ${esc(rep(x))}</span>${
+       x.image ? (x.type==='point'
+         ? `<br><div class="cadre-img dessin" data-k="${k}" style="max-width:100%"><img src="${IMAGES[x.image-1]}" style="max-height:260px;max-width:100%;display:block">${x.zone?`<div class="zone-juste" style="${styleZone(x.zone)}"></div>`:''}</div>`
+         : `<br><img src="${IMAGES[x.image-1]}" style="max-height:70px;border-radius:6px;margin-top:4px">`) : ''}</li>`).join('') + '</ol>';
+  $$('#apercu .dessin').forEach(c=>activerDessinZone(c));
+}
+function styleZone(z){ return `left:${z[0]}%;top:${z[1]}%;width:${z[2]-z[0]}%;height:${z[3]-z[1]}%`; }
+/* dessiner la zone juste à la souris (ou au doigt) sur l'image d'une question POINT */
+function activerDessinZone(cadre){
+  let d=null, rect=null;
+  const pos=e=>{ const r=cadre.querySelector('img').getBoundingClientRect(); return [Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)), Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]; };
+  cadre.addEventListener('pointerdown',e=>{ e.preventDefault(); cadre.setPointerCapture(e.pointerId); d=pos(e);
+    rect=cadre.querySelector('.zone-juste'); if(!rect){ rect=document.createElement('div'); rect.className='zone-juste'; cadre.appendChild(rect); } rect.setAttribute('style',styleZone([...d,...d])); });
+  cadre.addEventListener('pointermove',e=>{ if(!d) return; const p=pos(e); rect.setAttribute('style',styleZone([Math.min(d[0],p[0]),Math.min(d[1],p[1]),Math.max(d[0],p[0]),Math.max(d[1],p[1])])); });
+  cadre.addEventListener('pointerup',e=>{ if(!d) return; const p=pos(e); const z=[Math.min(d[0],p[0]),Math.min(d[1],p[1]),Math.max(d[0],p[0]),Math.max(d[1],p[1])]; d=null;
+    if(z[2]-z[0]<1 || z[3]-z[1]<1){ toast('Fais glisser pour dessiner un rectangle autour de la bonne réponse.'); return; }
+    const q=apercu.q, x=q.questions[+cadre.dataset.k]; x.zone=z.map(v=>Math.round(v*10)/10);
+    q.erreurs=q.erreurs.filter(t=>!t.includes('ligne '+x.ligne+')'));
+    $('#zoneTexte').value=versTexte(q); apercu(q); toast('Zone enregistrée ✔ (clique « Vérifier et utiliser »)'); });
 }
 $('#zoneTexte').oninput=()=>{ clearTimeout(apercu._t); apercu._t=setTimeout(()=>apercu(lireFormat($('#zoneTexte').value)),300); };
 $('#btnValiderTexte').onclick=()=>{ const q=lireFormat($('#zoneTexte').value); apercu(q); if(!q.questions.length){ toast('Aucune question valable.'); return; } chargerQuiz(q,'modifié'); toast(q.erreurs.length?'Utilisé, mais certaines questions sont ignorées':'Questions enregistrées ✔'); if(!q.erreurs.length) montrer('e-accueil'); };
@@ -3145,7 +3295,8 @@ $('#btnDemarrerEquipes').onclick=()=>{
 /* --- déroulement --- */
 function demarrerPartie(){
   Musique.demarrer();
-  const n=A.quiz.questions.length; A.ordreQ=[...Array(n).keys()]; if($('#optMelange').checked) A.ordreQ=melanger(A.ordreQ);
+  const n=A.quiz.questions.length; A.ordreQ=[...Array(n).keys()].filter(i=>{ const x=A.quiz.questions[i]; return x.type!=='point' || (x.zone && x.image && IMAGES[x.image-1]); });
+  if(A.ordreQ.length<n) toast((n-A.ordreQ.length)+' question(s) « touche l\'image » sans zone ou sans image ont été mises de côté.',5000); if($('#optMelange').checked) A.ordreQ=melanger(A.ordreQ);
   A.iq=-1; A.joueurs.forEach(j=>{j.score=0;}); A.equipes.forEach(e=>e.score=0);
   questionSuivante();
 }
@@ -3161,16 +3312,19 @@ function questionSuivante(){
 function melangerOrdre(n){ let o; do{ o=melanger([...Array(n).keys()]); } while(n>1 && o.every((v,i)=>v===i)); return o; }
 function msgQuestion(){
   const q=A.q, base={t:'q', i:A.iq, n:A.ordreQ.length, type:q.type, texte:q.texte, temps:tempsQ(), reste:Math.max(0,Math.round((A.fin-Date.now())/1000))};
+  if(q.image) base.image=1;
+  if(q.type==='point') base.img=IMAGES[q.image-1];
   if(q.type==='choix') base.options=q.options;
   if(q.type==='ordre') base.elements=A.ordreAffiche.map(i=>q.elements[i]);
   return base;
 }
-function tempsQ(){ return A.q.temps || (A.q.type==='ordre'?40:A.q.type==='nombre'?40:TEMPS_DEFAUT); }
+function tempsQ(){ return A.q.temps || (A.q.type==='ordre'||A.q.type==='nombre'||A.q.type==='point'?40:TEMPS_DEFAUT); }
 
 function afficherQuestion(){
-  const q=A.q, noms={choix:'Question à choix',vf:'Vrai ou faux ?',ordre:'Remets dans l\'ordre',nombre:'Trouve le nombre'};
+  const q=A.q, noms={choix:'Question à choix',vf:'Vrai ou faux ?',ordre:'Remets dans l\'ordre',nombre:'Trouve le nombre',point:'Touche l\'image'};
   $('#numQ').textContent=`Question ${A.iq+1} / ${A.ordreQ.length}`; $('#typeQ').textContent=noms[q.type];
   $('#texteQ').textContent=q.texte; $('#decoQ').textContent=DECOS[A.iq%DECOS.length];
+  const src = q.image && IMAGES[q.image-1]; $('#e-question').classList.toggle('avec-image', !!src); $('#imgQ').src = src || ''; $('#calque').innerHTML='';
   $('#blocCompteur').style.visibility = A.mode==='tel' ? 'visible':'hidden';
   $('#e-question').classList.remove('revele'); $('#e-question').classList.toggle('mode-ecran', A.mode==='ecran');
   dessinerReponses(false);
@@ -3206,6 +3360,15 @@ function dessinerReponses(revele){
     const liste = revele ? q.elements.map((e,i)=>({e,r:i+1})) : A.ordreAffiche.map((k,i)=>({e:q.elements[k],r:SYM[i]}));
     z.innerHTML='<div class="ordre">'+liste.map((x,i)=>`<div class="tuile c${revele?i:A.ordreAffiche[i]%6}"><span class="rang">${x.r}</span><span>${esc(x.e)}</span></div>`).join('')+'</div>'
       + (revele && A.mode==='tel' ? `<p class="compteur" style="margin-top:14px">${[...A.joueurs.values()].filter(j=>j.ok).length} joueur(s) ont tout bon</p>`:'');
+  } else if(q.type==='point'){
+    if(!revele){ z.innerHTML = `<div class="grand-nombre">📍</div><p style="text-align:center;font-size:22px;font-weight:800">${A.mode==='tel'?'Touchez l\'image sur votre téléphone, puis validez.':'Chaque équipe vient montrer sa réponse sur l\'image.'}</p>`; $('#calque').innerHTML=''; }
+    else {
+      let html=`<div class="zone-juste" style="${styleZone(q.zone)}"></div>`;
+      let nbOk=0, nbRep=0;
+      if(A.mode==='tel') A.joueurs.forEach(j=>{ if(j.rep&&typeof j.rep==='object'){ nbRep++; if(j.ok) nbOk++; html+=`<div class="pt-joueur ${j.ok?'ok':'ko'}" style="left:${j.rep.x}%;top:${j.rep.y}%" title="${esc(j.nom)}"></div>`; } });
+      $('#calque').innerHTML=html;
+      z.innerHTML = `<div class="grand-nombre">✅</div><p style="text-align:center;font-size:22px;font-weight:800">La bonne zone est en vert.</p>${A.mode==='tel'?`<p style="text-align:center;font-size:20px">${nbOk} joueur(s) sur ${nbRep} ont trouvé.</p>`:''}`;
+    }
   } else {
     z.innerHTML = revele ? `<div class="grand-nombre">✅ ${esc(String(q.reponse).replace('.',','))}</div>${q.tolerance?`<p style="text-align:center">(accepté de ${fmt(q.reponse-q.tolerance)} à ${fmt(q.reponse+q.tolerance)})</p>`:''}${A.mode==='tel'?resumeNombres():''}`
       : '<div class="grand-nombre">🔢 ?</div>';
@@ -3241,6 +3404,7 @@ function corrigerJoueur(j){
     const choisis = Array.isArray(j.rep)? j.rep.map(k=>A.ordreAffiche[k]) : [];
     let bons=0; choisis.forEach((v,pos)=>{ if(v===pos) bons++; }); frac = bons/q.elements.length;
   }
+  else if(q.type==='point'){ const r=j.rep, z=q.zone, m=1.5; frac = (r && typeof r==='object' && r.x>=z[0]-m && r.x<=z[2]+m && r.y>=z[1]-m && r.y<=z[3]+m)?1:0; }
   else if(q.type==='nombre'){ const v=Number(j.rep); frac = (!isNaN(v) && Math.abs(v-q.reponse) <= q.tolerance+1e-9)?1:0; }
   j.ok = frac===1; j.pts = Math.round(1000*frac*facteurVitesse(j.tRep||Date.now()));
 }
@@ -3255,7 +3419,7 @@ function dessinerSaisieEquipes(revele){
     html+='</div><p class="info" style="margin:6px 0 0">Clique la réponse annoncée par chaque équipe, puis « Arrêter le temps ».</p></div>';
     z.innerHTML=html;
     z.querySelectorAll('button[data-e]').forEach(b=>b.onclick=()=>{ const e=A.equipes[+b.dataset.e]; e.rep=+b.dataset.r; e.tRep=Date.now(); dessinerSaisieEquipes(false); });
-  } else if(revele && (q.type==='ordre'||q.type==='nombre')){
+  } else if(revele && (q.type==='ordre'||q.type==='nombre'||q.type==='point')){
     A.equipes.forEach((e,k)=>{ html+=`<div class="eq"><span class="n">${e.av} ${esc(e.nom)}</span>
       <button class="mini btn-vert ${e.ok===true?'on':''}" data-e="${k}" data-v="1">✅ Juste</button>
       <button class="mini btn-rouge ${e.ok===false?'on':''}" data-e="${k}" data-v="0">❌ Faux</button></div>`; });
@@ -3289,6 +3453,7 @@ function texteCorrection(){
   if(q.type==='choix') return q.bonnes.map(i=>q.options[i]).join(' / ');
   if(q.type==='vf') return q.reponse?'VRAI':'FAUX';
   if(q.type==='ordre') return q.elements.map((e,i)=>(i+1)+'. '+e).join('\n');
+  if(q.type==='point') return 'Regarde la zone verte au tableau.';
   return fmt(q.reponse);
 }
 function classementJoueurs(){ return [...A.joueurs.values()].sort((a,b)=>b.score-a.score); }
@@ -3305,6 +3470,12 @@ function voirClassement(){
   montrer('e-classement');
 }
 $('#btnSuite').onclick=questionSuivante;
+/* agrandir l'image pour remplir la colonne (même les petites), sans dépasser la hauteur de l'écran */
+function tailleImgQ(){ const i=$('#imgQ'); if(!i.naturalWidth||!$('#e-question').classList.contains('avec-image')) { i.style.width=''; return; }
+  const colW=$('#blocImage').clientWidth-6, maxH=innerHeight-215; i.style.width=Math.max(50,Math.min(colW, maxH*i.naturalWidth/i.naturalHeight))+'px'; }
+$('#imgQ').addEventListener('load',tailleImgQ); addEventListener('resize',tailleImgQ);
+$('#imgQ').onclick=()=>{ $('#zoom img').src=$('#imgQ').src; $('#zoom').style.display='flex'; };
+$('#zoom').onclick=()=>{ $('#zoom').style.display='none'; };
 function podium(){
   A.phase='fini'; Son.fin();
   const l = A.mode==='tel' ? classementJoueurs() : [...A.equipes].sort((a,b)=>b.score-a.score);
@@ -3375,13 +3546,17 @@ function jAttente(txt, bienvenue){
 function jQuestion(m){
   J.q=m; J.choixOrdre=[];
   let html = entete()+`<div class="ligne" style="justify-content:space-between"><span class="pastille">${m.i+1} / ${m.n}</span><span class="pastille" id="jChrono">${m.reste||m.temps}</span></div>
-    <div class="j-q" style="margin-top:8px">${esc(m.texte)}</div>`;
+    <div class="j-q" style="margin-top:8px">${esc(m.texte)}</div>${m.image&&m.type!=='point'?'<p style="margin:6px 0 0">🖼️ Regarde l\'image au tableau</p>':''}`;
   if(m.type==='choix'||m.type==='vf'){
     const opts = m.type==='vf'?['VRAI','FAUX']:m.options;
     html += `<div class="j-tuiles ${opts.length>4?'':''}">`+opts.map((o,i)=>`<div class="tuile c${m.type==='vf'?(i?0:1):i}" data-r="${i}"><span class="sym" style="font-size:34px">${m.type==='vf'?(i?'✖':'✔'):SYM[i]}</span><span>${esc(o)}</span></div>`).join('')+'</div>';
   } else if(m.type==='ordre'){
     html += `<p class="info">Touche les éléments dans le bon ordre (1 = premier).</p><div class="j-ordre" id="jOrdre"></div>
       <div class="ligne" style="justify-content:center"><button id="jEffacer">↺ Effacer</button><button class="btn-vert" id="jValiderOrdre" disabled>✔ Valider</button></div>`;
+  } else if(m.type==='point'){
+    html += `<p class="info" style="margin:6px 0 0">Touche l'image à l'endroit de ta réponse, puis valide.</p>
+      <div class="j-image" id="jImage"><img src="${m.img||''}" alt=""><div class="j-marque" id="jMarque" style="display:none"></div></div>
+      <button class="btn-vert gros" id="jValiderPoint" style="width:100%;margin-top:10px" disabled>✔ Valider</button>`;
   } else {
     html += `<input type="text" id="jNombre" inputmode="decimal" placeholder="ta réponse" style="width:100%;margin-top:14px;text-align:center;font-size:34px">
       <button class="btn-vert gros" id="jValiderNombre" style="width:100%;margin-top:10px">✔ Valider</button>`;
@@ -3389,6 +3564,11 @@ function jQuestion(m){
   $('#jContenu').innerHTML=html;
   if(m.type==='choix'||m.type==='vf') $$('#jContenu .tuile[data-r]').forEach(t=>t.onclick=()=>envoyerRep(+t.dataset.r));
   if(m.type==='ordre'){ dessinerOrdreJ(); $('#jEffacer').onclick=()=>{J.choixOrdre=[];dessinerOrdreJ();}; $('#jValiderOrdre').onclick=()=>envoyerRep(J.choixOrdre.slice()); }
+  if(m.type==='point'){ let pt=null; const cad=$('#jImage');
+    cad.onclick=e=>{ const r=cad.querySelector('img').getBoundingClientRect(); pt={x:Math.round((e.clientX-r.left)/r.width*1000)/10, y:Math.round((e.clientY-r.top)/r.height*1000)/10};
+      if(pt.x<0||pt.x>100||pt.y<0||pt.y>100){ pt=null; return; }
+      const mk=$('#jMarque'); mk.style.display='block'; mk.style.left=pt.x+'%'; mk.style.top=pt.y+'%'; $('#jValiderPoint').disabled=false; if(navigator.vibrate) navigator.vibrate(15); };
+    $('#jValiderPoint').onclick=()=>{ if(pt) envoyerRep(pt); }; }
   if(m.type==='nombre'){ const go=()=>{ const v=nombreFr($('#jNombre').value); if(isNaN(v)){ $('#jNombre').style.borderColor='#ff5a6a'; return;} envoyerRep(v); };
     $('#jValiderNombre').onclick=go; $('#jNombre').onkeydown=e=>{ if(e.key==='Enter') go(); }; }
   clearInterval(J.timer); const fin=Date.now()+(m.reste||m.temps)*1000;
