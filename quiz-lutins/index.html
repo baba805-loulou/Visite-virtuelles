@@ -3123,15 +3123,17 @@ function clientPeer(code, r){
   let peer=null, conn=null, ferme=false, essais=0;
   function connecter(){
     if(ferme) return;
-    if(!peer || peer.destroyed){ peer = new Peer({debug:0});
-      peer.on('open', ouvrirConn);
+    if(!peer || peer.destroyed){ peer = new Peer({debug:0}); r.etape && r.etape('serveur');
+      peer.on('open', ()=>{ r.etape && r.etape('prof'); ouvrirConn(); });
       peer.on('error', e=>{ if(e.type==='peer-unavailable'){ r.erreur && r.erreur('introuvable'); } else { r.erreur && r.erreur(e.type||'reseau'); setTimeout(relancer,2500);} });
       peer.on('disconnected', ()=>{ try{ peer.reconnect(); }catch(e){} });
     } else if(peer.open) ouvrirConn();
   }
   function ouvrirConn(){
     conn = peer.connect(PREFIXE_PEER+code, {reliable:true});
-    conn.on('open', ()=>{ essais=0; r.ouvert && r.ouvert(); });
+    const t0=Date.now(); clearTimeout(clientPeer._t);
+    clientPeer._t=setTimeout(()=>{ if(!(conn&&conn.open)) r.etape && r.etape('bloque'); },15000);
+    conn.on('open', ()=>{ essais=0; clearTimeout(clientPeer._t); r.ouvert && r.ouvert(); });
     conn.on('data', d=>r.message(d));
     conn.on('close', ()=>{ r.coupe && r.coupe(); setTimeout(relancer,1500); });
   }
@@ -3553,7 +3555,9 @@ $('#jEntrer').onclick=()=>{
     ouvert(){ J.reseau.envoyer({t:'join',cle:J.cle,nom:J.nom,av:J.av}); },
     message: recuJoueur,
     erreur(e){ $('#jEntrer').disabled=false; $('#jErreur').textContent = e==='introuvable' ? 'Partie introuvable : vérifie le code.' : 'Problème de connexion ('+e+'), nouvel essai…'; },
-    coupe(){ jAttente('Connexion perdue, reconnexion…'); }
+    coupe(){ jAttente('Connexion perdue, reconnexion…'); },
+    etape(e){ $('#jErreur').textContent = e==='serveur' ? 'Connexion… (1/2 : serveur de jeu)' : e==='prof' ? 'Connexion… (2/2 : ordinateur du prof)'
+      : 'Le téléphone ne joint pas l\'ordinateur du prof : le réseau bloque sans doute la liaison. Essaie en 4G, ou joue en mode « un seul écran ».'; }
   });
 };
 function recuJoueur(m){
