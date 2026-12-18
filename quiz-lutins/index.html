@@ -190,6 +190,17 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
 @keyframes tourne{to{transform:rotate(360deg)}}
 .son{position:fixed;bottom:14px;right:14px;z-index:6;font-size:22px;padding:6px 10px}
 .marque{position:fixed;left:12px;bottom:8px;z-index:3;font-size:12px;opacity:.55}
+.j-inverse{transform:rotate(180deg)}
+.j-vote{display:grid;gap:8px;margin-top:12px} .j-vote button{font-size:20px;padding:14px}
+.surprise-carte{max-width:900px;margin:20px auto;text-align:center}
+.surprise-carte .ico{font-size:110px;animation:pop .5s}
+.ligne-cl .moins{font-size:16px;color:#ffb3b3;margin-left:8px}
+table.tableau{border-collapse:collapse;width:100%;font-size:16px}
+table.tableau th,table.tableau td{padding:6px 8px;border-bottom:1px solid var(--bord);text-align:center;white-space:nowrap}
+table.tableau td.nom{text-align:left;font-weight:800}
+table.tableau th{color:var(--or);position:sticky;top:0;background:#0b1f3f}
+table.tableau td.c{font-size:15px;padding:4px 3px}
+table.tableau sup{font-size:10px;color:var(--or)}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:9;background:#14213d;border:1px solid var(--or);padding:10px 18px;border-radius:12px;display:none}
 .aide pre{white-space:pre-wrap;background:rgba(0,0,0,.25);padding:10px;border-radius:10px;font-size:13px}
 </style>
@@ -242,6 +253,7 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
       </div>
       <p style="text-align:center;margin-top:18px"><button class="btn-vert gros" id="btnLancer">▶ Ouvrir la partie</button></p>
       <p class="info" style="text-align:center">Tu es apprenti ? <a href="#" id="lienJoueur" style="color:var(--or)">Rejoindre une partie</a></p>
+      <p style="text-align:center"><button id="btnHisto">🏅 Anciens classements</button></p>
     </div>
   </div>
 </section>
@@ -282,6 +294,11 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
     </div>
   </div>
   <div class="joueurs" id="listeJoueurs"></div>
+  <div class="carte" style="max-width:760px;margin:16px auto 0;text-align:center">
+    <b style="font-size:20px">🎲 Surprises au hasard pendant la partie ?</b>
+    <p class="info" style="margin:6px 0">De temps en temps, pas à chaque question : vote pour bloquer un joueur, écran du téléphone à l'envers pour 3 joueurs, points doublés (à l'aveugle, ou en voyant seulement la question).</p>
+    <div class="ligne" style="justify-content:center"><button class="mini on" id="surOui">✅ Oui</button><button class="mini" id="surNon">❌ Non</button></div>
+  </div>
   <div class="pied">
     <button id="btnAnnulerSalon">← Accueil</button>
     <button class="btn-vert gros" id="btnDemarrer" disabled>▶ Commencer</button>
@@ -303,7 +320,7 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
 
 <!-- ============ QUESTION ============ -->
 <section class="ecran" id="e-question">
-  <div class="barre-haut"><span class="pastille" id="numQ"></span><span class="pastille" id="typeQ"></span></div>
+  <div class="barre-haut"><span class="pastille" id="numQ"></span><span class="pastille" id="surQ" style="display:none;background:rgba(244,201,93,.3);font-size:16px"></span><span class="pastille" id="typeQ"></span></div>
   <div class="enonce" id="texteQ"></div>
   <div class="milieu">
     <div class="chrono"><svg width="120" height="120"><circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,.15)" stroke-width="12" fill="none"/>
@@ -314,6 +331,34 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
   </div>
   <div id="corpsQ"><div id="blocImage"><div class="cadre-img" id="cadreImg"><img id="imgQ" alt="" title="Cliquer pour agrandir (plein écran)"><div id="calque"></div></div><div class="info" style="text-align:center">🔍 clic = plein écran</div></div><div id="colDroite"><div id="zoneReponses"></div><div class="equipes-saisie" id="saisieEquipes"></div></div></div>
   <div class="pied" id="piedQuestion"></div>
+</section>
+
+<!-- ============ SURPRISE ============ -->
+<section class="ecran" id="e-surprise">
+  <div class="titre" id="surTitre" style="font-size:48px"></div>
+  <div class="carte surprise-carte">
+    <div class="ico" id="surIco"></div>
+    <div id="surTexte" style="font-size:26px;font-weight:800"></div>
+    <div class="enonce" id="surEnonce" style="display:none;margin-top:14px"></div>
+    <div id="surEtat" style="font-size:26px;margin-top:16px;font-weight:800"></div>
+    <div id="surChrono" style="font-size:52px;font-weight:900;color:var(--or)"></div>
+  </div>
+  <div class="pied"><button class="btn-or gros" id="btnSurSuite">Continuer ▶</button></div>
+</section>
+
+<!-- ============ CLASSEMENT COMPLET / HISTORIQUE ============ -->
+<section class="ecran" id="e-tableau">
+  <div class="titre" style="font-size:40px">📋 Classement complet</div>
+  <p class="sous" id="tabSous"></p>
+  <div class="carte" style="max-width:1400px;margin:0 auto;overflow:auto;max-height:68vh"><table class="tableau" id="tabCl"></table></div>
+  <p class="info" style="text-align:center">✅ juste · ❌ faux · · pas de réponse · 🚫 bloqué par le vote · <sup>×2</sup> points doublés</p>
+  <div class="pied"><button class="btn-or gros" id="btnTabRetour">◀ Retour</button></div>
+</section>
+<section class="ecran" id="e-historique">
+  <div class="titre" style="font-size:40px">🏅 Anciens classements</div>
+  <p class="sous">Gardés sur cet ordinateur, dans ce navigateur (les 40 dernières parties).</p>
+  <div class="classement" id="listeHisto"></div>
+  <div class="pied"><button class="btn-or gros" id="btnHistoRetour">🏠 Accueil</button></div>
 </section>
 
 <!-- ============ CLASSEMENT ============ -->
@@ -328,7 +373,7 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
   <div class="titre">🏆 Le podium 🏆</div>
   <div class="podium" id="podium"></div>
   <div class="classement" id="suitePodium" style="margin-top:20px"></div>
-  <div class="pied"><button id="btnRejouer">🔁 Rejouer</button><button class="btn-or" id="btnFin">🏠 Accueil</button></div>
+  <div class="pied"><button id="btnTableau">📋 Classement complet</button><button id="btnRejouer">🔁 Rejouer</button><button class="btn-or" id="btnFin">🏠 Accueil</button></div>
 </section>
 
 <!-- ============ JOUEUR ============ -->
@@ -3240,7 +3285,9 @@ const A = {
   equipes:[],          // écran unique : {nom,score,rep,ok,dernierGain}
   ordreQ:[], iq:-1, q:null, debut:0, fin:0, timer:null, phase:'',
   ordreAffiche:null,   // pour CLASSEMENT : éléments mélangés affichés
+  surprisesOn:true, surprise:null, derniereSurprise:-9, forcer:null, partie:null, retourTableau:'e-podium',
 };
+const PROBA_SURPRISE=0.3, PENALITE_PARI=500;
 
 function chargerQuiz(q, source){
   A.quiz=q; localStorage.setItem('lutins_quiz', versTexte(q));
@@ -3363,12 +3410,18 @@ function recuHote(id, m){
     }
     j.conn=id; A.conn2cle.set(id,cle);
     A.reseau.envoyer(id,{t:'bienvenue',nom:j.nom,av:j.av,score:j.score});
-    if(A.phase==='question' && A.q && j.rep==null) A.reseau.envoyer(id, msgQuestion());
+    if(A.phase==='surprise' && A.surprise) A.reseau.envoyer(id, msgSurprise(j));
+    else if(A.phase==='question' && A.q && j.rep==null) A.reseau.envoyer(id, msgQuestion());
     else if(A.phase==='question') A.reseau.envoyer(id,{t:'attente',txt:'Réponse envoyée !'});
     majSalon(); return;
   }
   const cle=A.conn2cle.get(id), j=cle&&A.joueurs.get(cle); if(!j) return;
-  if(m.t==='rep' && A.phase==='question' && m.i===A.iq && j.rep==null){
+  const S=A.surprise;
+  if(m.t==='vote' && A.phase==='surprise' && S && S.type==='bloquer' && !S.resolu && j.vote==null && A.joueurs.has(m.cle) && m.cle!==j.cle){
+    j.vote=m.cle; A.reseau.envoyer(id,{t:'attente',txt:'Vote enregistré 🤫'}); majSurprise(); return; }
+  if(m.t==='pari' && A.phase==='surprise' && S && S.type.startsWith('double') && !S.resolu && !j.pariRepondu){
+    j.pariRepondu=true; j.pari=!!m.v; A.reseau.envoyer(id,{t:'attente',txt:m.v?'Tu doubles ! 🎲 Bonne chance…':'Pas de risque cette fois.'}); majSurprise(); return; }
+  if(m.t==='rep' && A.phase==='question' && m.i===A.iq && j.rep==null && !j.bloque){
     j.rep=m.v; j.tRep=Date.now();
     corrigerJoueur(j);
     A.reseau.envoyer(id,{t:'attente',txt:'Réponse envoyée !'});
@@ -3377,6 +3430,9 @@ function recuHote(id, m){
 }
 $('#btnAnnulerSalon').onclick=()=>{ Musique.arreter(); if(A.reseau) A.reseau.fermer(); A.reseau=null; A.phase=''; montrer('e-accueil'); };
 $('#btnDemarrer').onclick=()=>demarrerPartie();
+function majChoixSurprises(){ $('#surOui').classList.toggle('on',A.surprisesOn); $('#surNon').classList.toggle('on',!A.surprisesOn); }
+$('#surOui').onclick=()=>{ A.surprisesOn=true; majChoixSurprises(); };
+$('#surNon').onclick=()=>{ A.surprisesOn=false; majChoixSurprises(); };
 
 /* --- écran unique : équipes --- */
 const NOMS_EQUIPES=['Les Lutins','Les Rennes','Les Bonshommes de neige','Les Sapins','Les Étoiles','Les Pains d\'épices'];
@@ -3399,7 +3455,7 @@ function demarrerPartie(){
   Musique.demarrer();
   const n=A.quiz.questions.length; A.ordreQ=[...Array(n).keys()].filter(i=>{ const x=A.quiz.questions[i]; return x.type!=='point' || (x.zone && x.image && IMAGES[x.image-1]); });
   if(A.ordreQ.length<n) toast((n-A.ordreQ.length)+' question(s) « touche l\'image » sans zone ou sans image ont été mises de côté.',5000); if($('#optMelange').checked) A.ordreQ=melanger(A.ordreQ);
-  A.iq=-1; A.joueurs.forEach(j=>{j.score=0;}); A.equipes.forEach(e=>e.score=0);
+  A.iq=-1; A.derniereSurprise=-9; A.partie=null; A.joueurs.forEach(j=>{j.score=0; j.hist={};}); A.equipes.forEach(e=>{e.score=0; e.hist={};});
   questionSuivante();
 }
 function questionSuivante(){
@@ -3407,14 +3463,75 @@ function questionSuivante(){
   if(A.iq>=A.ordreQ.length){ podium(); return; }
   A.q = A.quiz.questions[A.ordreQ[A.iq]];
   A.ordreAffiche = A.q.type==='ordre' ? melangerOrdre(A.q.elements.length) : null;
-  A.joueurs.forEach(j=>{ j.rep=null; j.pts=0; j.ok=false; j.dernierGain=0; });
+  A.joueurs.forEach(j=>{ j.rep=null; j.pts=0; j.ok=false; j.dernierGain=0; j.bloque=false; j.pari=false; j.pariRepondu=false; j.vote=null; j.inverse=false; });
   A.equipes.forEach(e=>{ e.rep=null; e.ok=null; e.dernierGain=0; e.tRep=null; });
+  A.surprise=null;
+  const s=tirerSurprise(); if(s){ lancerSurprise(s); return; }
   afficherQuestion();
 }
+/* --- surprises au hasard (mode téléphones, si l'animateur a dit oui dans le salon) --- */
+const SURPRISES={
+  bloquer:{ico:'🚫',titre:'Vote surprise !',texte:'Votez sur votre téléphone : qui sera bloqué pour la prochaine question ?',temps:20},
+  inverse:{ico:'🙃',titre:'Écrans à l\'envers !',texte:'Pour la prochaine question, des joueurs tirés au sort auront leur écran retourné…',temps:5},
+  double_aveugle:{ico:'🎲',titre:'Quitte ou double… à l\'aveugle !',texte:'Doublez les points de la prochaine question sans la connaître ! Juste = points × 2. Faux = − '+PENALITE_PARI+' points.',temps:15},
+  double_question:{ico:'🎯',titre:'Quitte ou double !',texte:'Voici la question, sans les réponses. Doublez vos points ? Juste = points × 2. Faux = − '+PENALITE_PARI+' points.',temps:20},
+};
+function actifs(){ return [...A.joueurs.values()].filter(j=>j.conn); }
+function tirerSurprise(){
+  if(A.forcer){ const t=A.forcer; A.forcer=null; A.derniereSurprise=A.iq; return t; }
+  if(A.mode!=='tel'||!A.surprisesOn||A.iq<1||A.iq-A.derniereSurprise<2||Math.random()>PROBA_SURPRISE) return null;
+  const n=actifs().length; if(!n) return null;
+  const types=['double_aveugle','double_question','inverse']; if(n>=3) types.push('bloquer');
+  A.derniereSurprise=A.iq; return types[Math.floor(Math.random()*types.length)];
+}
+function lancerSurprise(t){
+  const S=SURPRISES[t]; A.surprise={type:t, fin:Date.now()+S.temps*1000, resolu:false}; A.phase='surprise';
+  $('#surIco').textContent=S.ico; $('#surTitre').textContent=S.titre; $('#surTexte').textContent=S.texte; $('#surEtat').textContent='';
+  $('#surEnonce').style.display = t==='double_question'?'':'none'; $('#surEnonce').textContent=A.q.texte;
+  $('#btnSurSuite').textContent='Continuer ▶';
+  if(t==='inverse'){ const l=actifs(); melanger(l).slice(0,Math.min(3,Math.max(1,l.length-1))).forEach(j=>j.inverse=true); }
+  A.joueurs.forEach(j=>{ if(j.conn) A.reseau.envoyer(j.conn, msgSurprise(j)); });
+  majSurprise(); montrer('e-surprise'); Son.clochette(); Musique.volume(.6);
+  clearInterval(A.timer); A.timer=setInterval(()=>{ const s=A.surprise; if(!s) return; const r=Math.max(0,Math.ceil((s.fin-Date.now())/1000));
+    if(!s.resolu) $('#surChrono').textContent=r; if(r<=0 && !s.resolu) finSurprise(); },200);
+}
+function msgSurprise(j){
+  const s=A.surprise, t=s.type, temps=Math.max(1,Math.round((s.fin-Date.now())/1000));
+  if(s.resolu) return {t:'attente', txt:'La question arrive… 👀'};
+  if(t==='bloquer') return {t:'vote', temps, deja:j.vote!=null, liste:actifs().filter(x=>x!==j).map(x=>({cle:x.cle,nom:x.nom,av:x.av}))};
+  if(t==='inverse') return {t:'attente', txt:'🙃 Attention… certains vont avoir l\'écran à l\'envers !'};
+  return {t:'pari', temps, deja:!!j.pariRepondu, aveugle:t==='double_aveugle', texte:t==='double_question'?A.q.texte:'', penalite:PENALITE_PARI};
+}
+function majSurprise(){
+  const s=A.surprise; if(!s||s.resolu) return; const l=actifs(); let n=-1;
+  if(s.type==='bloquer'){ n=l.filter(j=>j.vote!=null).length; $('#surEtat').textContent=n+' vote(s) sur '+l.length; }
+  else if(s.type.startsWith('double')){ n=l.filter(j=>j.pariRepondu).length; $('#surEtat').textContent=n+' réponse(s) sur '+l.length; }
+  if(n>=0 && l.length && n>=l.length) setTimeout(()=>{ if(A.surprise===s) finSurprise(); },700);
+}
+function finSurprise(){
+  const s=A.surprise; if(!s||s.resolu) return; s.resolu=true; clearInterval(A.timer); $('#surChrono').textContent='';
+  let txt='';
+  if(s.type==='bloquer'){
+    const nb=new Map(); A.joueurs.forEach(j=>{ if(j.vote&&A.joueurs.has(j.vote)) nb.set(j.vote,(nb.get(j.vote)||0)+1); });
+    const max=Math.max(0,...nb.values());
+    if(max>0){ const top=[...nb].filter(x=>x[1]===max).map(x=>x[0]); const j=A.joueurs.get(top[Math.floor(Math.random()*top.length)]); j.bloque=true;
+      txt=`🚫 ${j.av} ${j.nom} est bloqué(e) pour cette question ! (${max} vote${max>1?'s':''})`; }
+    else txt='Personne n\'a voté : personne n\'est bloqué.';
+  } else if(s.type==='inverse') txt='🙃 Écran à l\'envers pour : '+[...A.joueurs.values()].filter(j=>j.inverse).map(j=>j.av+' '+j.nom).join(', ');
+  else { const l=[...A.joueurs.values()].filter(j=>j.pari); txt = l.length ? `🎲 ${l.length} joueur(s) doublent : `+l.map(j=>j.av+' '+j.nom).join(', ') : 'Personne n\'ose doubler !'; }
+  $('#surEtat').textContent=txt; Son.clochette();
+  A.reseau.tous({t:'attente',txt:'La question arrive… 👀'});
+  $('#btnSurSuite').textContent='Voir la question ▶';
+  A.timer=setTimeout(()=>{ if(A.phase==='surprise') afficherQuestion(); }, 4500);
+}
+$('#btnSurSuite').onclick=()=>{ if(!A.surprise||A.phase!=='surprise') return; if(!A.surprise.resolu) finSurprise(); else { clearTimeout(A.timer); afficherQuestion(); } };
 function melangerOrdre(n){ let o; do{ o=melanger([...Array(n).keys()]); } while(n>1 && o.every((v,i)=>v===i)); return o; }
 function msgQuestion(){
   const q=A.q, base={t:'q', i:A.iq, n:A.ordreQ.length, type:q.type, texte:q.texte, temps:tempsQ(), reste:Math.max(0,Math.round((A.fin-Date.now())/1000))};
   if(q.image) base.image=1;
+  const l=[...A.joueurs.values()]; const cles=f=>l.filter(f).map(j=>j.cle);
+  const b=cles(j=>j.bloque), inv=cles(j=>j.inverse), d=cles(j=>j.pari);
+  if(b.length) base.bloques=b; if(inv.length) base.inverses=inv; if(d.length) base.doubles=d;
   if(q.image && (IMAGES_TEL[q.image-1]||IMAGES[q.image-1])) base.img=IMAGES_TEL[q.image-1]||IMAGES[q.image-1];
   if(q.type==='choix') base.options=q.options;
   if(q.type==='ordre') base.elements=A.ordreAffiche.map(i=>q.elements[i]);
@@ -3425,6 +3542,9 @@ function tempsQ(){ return A.q.temps || (A.q.type==='ordre'||A.q.type==='nombre'|
 function afficherQuestion(){
   const q=A.q, noms={choix:'Question à choix',vf:'Vrai ou faux ?',ordre:'Remets dans l\'ordre',nombre:'Trouve le nombre',point:'Touche l\'image'};
   $('#numQ').textContent=`Question ${A.iq+1} / ${A.ordreQ.length}`; $('#typeQ').textContent=noms[q.type];
+  const lj=[...A.joueurs.values()], noms2=f=>lj.filter(f).map(j=>j.av+' '+j.nom).join(', ');
+  const ban = A.mode!=='tel' ? '' : lj.some(j=>j.bloque) ? '🚫 Bloqué : '+noms2(j=>j.bloque) : lj.some(j=>j.inverse) ? '🙃 À l\'envers : '+noms2(j=>j.inverse) : lj.some(j=>j.pari) ? '🎲 × 2 : '+noms2(j=>j.pari) : '';
+  $('#surQ').textContent=ban; $('#surQ').style.display=ban?'':'none';
   $('#texteQ').textContent=q.texte; $('#decoQ').textContent=DECOS[A.iq%DECOS.length];
   const src = q.image && IMAGES[q.image-1]; $('#e-question').classList.toggle('avec-image', !!src); $('#imgQ').src = src || ''; $('#calque').innerHTML='';
   $('#blocCompteur').style.visibility = A.mode==='tel' ? 'visible':'hidden';
@@ -3493,7 +3613,7 @@ function majCompteur(){
   if(A.mode!=='tel') return;
   const l=[...A.joueurs.values()], n=l.filter(j=>j.rep!=null).length;
   $('#nbReponses').textContent=n;
-  const connectes=l.filter(j=>j.conn).length;
+  const connectes=l.filter(j=>j.conn && !j.bloque).length;
   if(A.phase==='question' && connectes && n>=connectes) setTimeout(()=>{ if(A.phase==='question') finQuestion(); },600);
 }
 /* calcul des points d'un joueur au moment où il répond */
@@ -3543,9 +3663,12 @@ function finQuestion(){
   A.phase='resultat'; clearInterval(A.timer); $('#nChrono').textContent='0'; $('#arcChrono').style.strokeDashoffset=326.7;
   const q=A.q;
   if(A.mode==='tel'){
-    A.joueurs.forEach(j=>{ if(j.rep==null){ j.pts=0; j.ok=false; } j.score+=j.pts; j.dernierGain=j.pts; });
+    A.joueurs.forEach(j=>{ if(j.rep==null){ j.pts=0; j.ok=false; }
+      if(j.pari) j.pts = j.ok ? j.pts*2 : -PENALITE_PARI;
+      const avant=j.score; j.score=Math.max(0,j.score+j.pts); j.dernierGain=j.score-avant;
+      j.hist=j.hist||{}; j.hist[A.iq]=(j.bloque?'b':j.rep==null?'-':j.ok?'o':'x')+(j.pari?'2':''); });
     const cl=classementJoueurs();
-    A.joueurs.forEach(j=>{ if(!j.conn) return; A.reseau.envoyer(j.conn,{t:'res', ok:j.ok, a:j.rep!=null, pts:j.pts, score:j.score, rang:cl.indexOf(j)+1, nb:cl.length, correction:texteCorrection()}); });
+    A.joueurs.forEach(j=>{ if(!j.conn) return; A.reseau.envoyer(j.conn,{t:'res', ok:j.ok, a:j.rep!=null, pts:j.dernierGain, score:j.score, rang:cl.indexOf(j)+1, nb:cl.length, correction:texteCorrection(), pari:j.pari, bloque:j.bloque}); });
   } else if(q.type==='choix'||q.type==='vf'){
     A.equipes.forEach(e=>{ e.ok = e.rep!=null && (q.type==='vf' ? e.rep===(q.reponse?0:1) : q.bonnes.includes(e.rep)); });
   }
@@ -3564,11 +3687,11 @@ function texteCorrection(){
 function classementJoueurs(){ return [...A.joueurs.values()].sort((a,b)=>b.score-a.score); }
 function voirClassement(){
   if(A.mode==='ecran'){ // points des équipes
-    A.equipes.forEach(e=>{ e.dernierGain = e.ok ? Math.round(1000*facteurVitesse(e.tRep||A.fin)) : 0; e.score += e.dernierGain; });
+    A.equipes.forEach(e=>{ e.dernierGain = e.ok ? Math.round(1000*facteurVitesse(e.tRep||A.fin)) : 0; e.score += e.dernierGain; e.hist=e.hist||{}; e.hist[A.iq]=e.ok?'o':(e.rep!=null||e.ok===false?'x':'-'); });
   }
   A.phase='classement';
   const l = A.mode==='tel' ? classementJoueurs() : [...A.equipes].sort((a,b)=>b.score-a.score);
-  $('#listeClassement').innerHTML = l.slice(0, A.mode==='tel'?5:6).map((x,i)=>`<div class="ligne-cl" style="animation-delay:${i*.12}s"><span class="pos">${i+1}</span><span>${x.av} ${esc(x.nom)}</span><span class="pts">${x.score}${x.dernierGain?`<span class="plus">+${x.dernierGain}</span>`:''}</span></div>`).join('') || '<p style="text-align:center">Personne pour l\'instant.</p>';
+  $('#listeClassement').innerHTML = l.slice(0, A.mode==='tel'?5:6).map((x,i)=>`<div class="ligne-cl" style="animation-delay:${i*.12}s"><span class="pos">${i+1}</span><span>${x.av} ${esc(x.nom)}</span><span class="pts">${x.score}${x.dernierGain>0?`<span class="plus">+${x.dernierGain}</span>`:x.dernierGain<0?`<span class="moins">− ${-x.dernierGain}</span>`:''}</span></div>`).join('') || '<p style="text-align:center">Personne pour l\'instant.</p>';
   $('#btnSuite').textContent = A.iq+1>=A.ordreQ.length ? '🏆 Voir le podium' : 'Question suivante ▶';
   if(A.mode==='tel') A.reseau.tous({t:'attente',txt:'Regarde le classement au tableau ⭐'});
   montrer('e-classement');
@@ -3587,8 +3710,36 @@ function podium(){
   $('#podium').innerHTML = ordre.map(i=>l[i]?`<div class="marche ${cls[i]}">${i===0?'<div class="couronne">👑</div>':''}<div style="font-size:48px">${l[i].av}</div><div class="nom">${esc(l[i].nom)}</div><div class="sc">${l[i].score} pts</div><div class="bloc">${i+1}</div></div>`:'').join('');
   $('#suitePodium').innerHTML = l.slice(3,10).map((x,i)=>`<div class="ligne-cl" style="animation-delay:${2.2+i*.1}s;font-size:20px"><span class="pos">${i+4}</span><span>${x.av} ${esc(x.nom)}</span><span class="pts">${x.score}</span></div>`).join('');
   if(A.mode==='tel'){ A.joueurs.forEach(j=>{ if(j.conn) A.reseau.envoyer(j.conn,{t:'fin',rang:l.indexOf(j)+1,nb:l.length,score:j.score}); }); }
+  A.partie={date:new Date().toISOString(), titre:A.quiz.titre||'Quiz', mode:A.mode, nbQ:A.ordreQ.length,
+    lignes:l.map(x=>{ const h=x.hist||{}, cases=A.ordreQ.map((_,i)=>h[i]||'-'); return {nom:x.nom, av:x.av, score:x.score, nbOk:cases.filter(c=>c[0]==='o').length, cases}; })};
+  sauverHisto(A.partie);
   montrer('e-podium'); pluieEtoiles();
 }
+/* --- classement complet + anciens classements (gardés dans le navigateur) --- */
+function lireHisto(){ try{ return JSON.parse(localStorage.getItem('lutins_historique')||'[]'); }catch(e){ return []; } }
+function sauverHisto(p){ const h=lireHisto(); h.unshift(p); while(h.length>40) h.pop();
+  try{ localStorage.setItem('lutins_historique',JSON.stringify(h)); }catch(e){ toast('Classement non gardé : mémoire du navigateur pleine.',5000); } }
+function dateFr(iso){ const d=new Date(iso); return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+function montrerTableau(p, retour){
+  A.retourTableau=retour;
+  $('#tabSous').textContent=`${p.titre} · ${dateFr(p.date)} · ${p.nbQ} questions · ${p.mode==='tel'?'téléphones':'équipes'}`;
+  const ic={o:'✅',x:'❌','-':'·',b:'🚫'};
+  $('#tabCl').innerHTML='<tr><th>#</th><th style="text-align:left">'+(p.mode==='tel'?'Joueur':'Équipe')+'</th><th>Points</th><th>Bonnes réponses</th>'+Array.from({length:p.nbQ},(_,i)=>`<th>Q${i+1}</th>`).join('')+'</tr>'
+    + p.lignes.map((x,i)=>`<tr><td>${i+1}</td><td class="nom">${x.av} ${esc(x.nom)}</td><td>${x.score}</td><td>${x.nbOk} / ${p.nbQ}</td>`+x.cases.map(c=>`<td class="c">${ic[c[0]]||'·'}${c[1]==='2'?'<sup>×2</sup>':''}</td>`).join('')+'</tr>').join('');
+  montrer('e-tableau');
+}
+function montrerHisto(){
+  const h=lireHisto();
+  $('#listeHisto').innerHTML = h.length ? h.map((p,i)=>`<div class="ligne-cl" style="font-size:19px;animation-delay:${i*.05}s"><span>📅 ${dateFr(p.date)}</span><span>${esc(p.titre)} · ${p.lignes.length} ${p.mode==='tel'?'joueur(s)':'équipe(s)'}${p.lignes[0]?' · 🥇 '+p.lignes[0].av+' '+esc(p.lignes[0].nom):''}</span><span class="pts"><button class="mini" data-v="${i}">Voir</button> <button class="mini" data-s="${i}">🗑</button></span></div>`).join('')
+    : '<p style="text-align:center">Aucune partie terminée pour l\'instant.</p>';
+  $$('#listeHisto button[data-v]').forEach(b=>b.onclick=()=>montrerTableau(lireHisto()[+b.dataset.v],'e-historique'));
+  $$('#listeHisto button[data-s]').forEach(b=>b.onclick=()=>{ if(b.dataset.ok){ const h=lireHisto(); h.splice(+b.dataset.s,1); localStorage.setItem('lutins_historique',JSON.stringify(h)); montrerHisto(); } else { b.dataset.ok=1; b.textContent='Supprimer ?'; } });
+  montrer('e-historique');
+}
+$('#btnTableau').onclick=()=>{ if(A.partie) montrerTableau(A.partie,'e-podium'); };
+$('#btnTabRetour').onclick=()=>{ if(A.retourTableau==='e-historique') montrerHisto(); else montrer(A.retourTableau); };
+$('#btnHisto').onclick=montrerHisto;
+$('#btnHistoRetour').onclick=()=>montrer('e-accueil');
 function pluieEtoiles(){
   const sym=['⭐','✨','🎁','❄️','🎉'];
   for(let i=0;i<45;i++){ const s=document.createElement('div'); s.textContent=sym[i%sym.length];
@@ -3642,17 +3793,43 @@ function recuJoueur(m){
   else if(m.t==='q'){ masquerPlein(); jQuestion(m); }
   else if(m.t==='attente'){ masquerPlein(); jAttente(m.txt); }
   else if(m.t==='res'){ jResultat(m); }
+  else if(m.t==='vote'){ masquerPlein(); jVote(m); }
+  else if(m.t==='pari'){ masquerPlein(); jPari(m); }
   else if(m.t==='fin'){ jFin(m); }
 }
 function entete(){ return `<p style="opacity:.85">${J.av} <b>${esc(J.nom)}</b></p>`; }
+function jCompte(s){ clearInterval(J.timer); const fin=Date.now()+s*1000;
+  J.timer=setInterval(()=>{ const r=Math.max(0,Math.ceil((fin-Date.now())/1000)); const c=$('#jChrono'); if(c) c.textContent=r; if(r<=0) clearInterval(J.timer); },250); }
+function jVote(m){
+  $('#jContenu').classList.remove('j-inverse');
+  if(m.deja){ jAttente('Vote enregistré 🤫'); return; }
+  $('#jContenu').innerHTML = entete()+`<div style="font-size:70px">🚫</div><div class="j-q">Vote : qui sera bloqué pour la prochaine question ?</div>
+    <div class="j-vote">${m.liste.map(x=>`<button data-c="${esc(x.cle)}">${x.av} ${esc(x.nom)}</button>`).join('')||'<p>Personne d\'autre pour l\'instant.</p>'}</div><p><span class="pastille" id="jChrono">${m.temps}</span></p>`;
+  $$('#jContenu .j-vote button').forEach(b=>b.onclick=()=>{ J.reseau.envoyer({t:'vote',cle:b.dataset.c}); jAttente('Vote enregistré 🤫'); });
+  jCompte(m.temps);
+}
+function jPari(m){
+  $('#jContenu').classList.remove('j-inverse');
+  if(m.deja){ jAttente('Réponse enregistrée.'); return; }
+  $('#jContenu').innerHTML = entete()+`<div style="font-size:70px">🎲</div><div class="j-q">${m.aveugle?'Doubler les points de la prochaine question… sans la connaître ?':'Doubler les points de cette question ?'}</div>
+    ${m.texte?`<div class="j-q" style="margin-top:8px;background:#fff7d6">${esc(m.texte)}</div>`:''}
+    <p style="font-size:18px">Juste = points × 2<br>Faux = − ${m.penalite} points</p>
+    <div class="j-tuiles"><div class="tuile c1" data-v="1"><span class="sym" style="font-size:34px">✔</span><span>Je double !</span></div><div class="tuile c0" data-v="0"><span class="sym" style="font-size:34px">✖</span><span>Non merci</span></div></div>
+    <p><span class="pastille" id="jChrono">${m.temps}</span></p>`;
+  $$('#jContenu .tuile[data-v]').forEach(t=>t.onclick=()=>{ const v=t.dataset.v==='1'; J.reseau.envoyer({t:'pari',v}); jAttente(v?'Tu doubles ! 🎲 Bonne chance…':'Pas de risque cette fois.'); });
+  jCompte(m.temps);
+}
 function jAttente(txt, bienvenue){
-  clearInterval(J.timer);
+  clearInterval(J.timer); $('#jContenu').classList.remove('j-inverse');
   $('#jContenu').innerHTML = entete() + `<div class="attente"><div class="flocon-tourne">❄️</div><p>${esc(txt)}</p>${bienvenue?'<p class="info">Garde cette page ouverte.</p>':''}</div>`;
 }
 function jQuestion(m){
+  if(m.bloques && m.bloques.includes(J.cle)){ J.q=null; clearInterval(J.timer); $('#jContenu').classList.remove('j-inverse');
+    $('#jContenu').innerHTML = entete()+`<div class="attente"><div style="font-size:90px">🚫</div><p><b>Tu es bloqué(e) pour cette question !</b></p><p class="info">Les autres joueurs ont voté… Regarde quand même :</p></div><div class="j-q">${esc(m.texte)}</div>`; return; }
+  J.inverse = !!(m.inverses && m.inverses.includes(J.cle)); J.double = !!(m.doubles && m.doubles.includes(J.cle));
   J.q=m; J.choixOrdre=[];
   let html = entete()+`<div class="ligne" style="justify-content:space-between"><span class="pastille">${m.i+1} / ${m.n}</span><span class="pastille" id="jChrono">${m.reste||m.temps}</span></div>
-    <div class="j-q" style="margin-top:8px">${esc(m.texte)}</div>${m.type!=='point' ? (m.img ? '<div class="j-image" id="jImageQ"><img src="'+m.img+'" alt=""></div><button class="j-loupe" id="jLoupe">🔍 Agrandir l\'image</button>' : (m.image?'<p style="margin:6px 0 0">🖼️ Regarde l\'image au tableau</p>':'')) : ''}`;
+    ${J.double?'<p style="margin:6px 0 0"><span class="pastille" style="background:#e0a100;color:#3b2500">🎲 Points doublés</span></p>':''}<div class="j-q" style="margin-top:8px">${esc(m.texte)}</div>${m.type!=='point' ? (m.img ? '<div class="j-image" id="jImageQ"><img src="'+m.img+'" alt=""></div><button class="j-loupe" id="jLoupe">🔍 Agrandir l\'image</button>' : (m.image?'<p style="margin:6px 0 0">🖼️ Regarde l\'image au tableau</p>':'')) : ''}`;
   if(m.type==='choix'||m.type==='vf'){
     const opts = m.type==='vf'?['VRAI','FAUX']:m.options;
     html += `<div class="j-tuiles ${opts.length>4?'':''}">`+opts.map((o,i)=>`<div class="tuile c${m.type==='vf'?(i?0:1):i}" data-r="${i}"><span class="sym" style="font-size:34px">${m.type==='vf'?(i?'✖':'✔'):SYM[i]}</span><span>${esc(o)}</span></div>`).join('')+'</div>';
@@ -3668,7 +3845,7 @@ function jQuestion(m){
     html += `<input type="text" id="jNombre" inputmode="decimal" placeholder="ta réponse" style="width:100%;margin-top:14px;text-align:center;font-size:34px">
       <button class="btn-vert gros" id="jValiderNombre" style="width:100%;margin-top:10px">✔ Valider</button>`;
   }
-  $('#jContenu').innerHTML=html;
+  $('#jContenu').innerHTML=html; $('#jContenu').classList.toggle('j-inverse', J.inverse);
   if(m.type==='choix'||m.type==='vf') $$('#jContenu .tuile[data-r]').forEach(t=>t.onclick=()=>envoyerRep(+t.dataset.r));
   if(m.type==='ordre'){ dessinerOrdreJ(); $('#jEffacer').onclick=()=>{J.choixOrdre=[];dessinerOrdreJ();}; $('#jValiderOrdre').onclick=()=>envoyerRep(J.choixOrdre.slice()); }
   if(m.img && m.type!=='point'){ const ouvrir=()=>Loupe.ouvrir(m.img,null); $('#jImageQ').onclick=ouvrir; $('#jLoupe').onclick=ouvrir; }
@@ -3676,6 +3853,7 @@ function jQuestion(m){
     const placer=p=>{ pt=p; for(const mk of [$('#jMarque'),$('#jZoomMarque')]){ if(!mk) continue; mk.style.display='block'; mk.style.left=pt.x+'%'; mk.style.top=pt.y+'%'; }
       $('#jValiderPoint').disabled=false; $('#jZoomValider').disabled=false; if(navigator.vibrate) navigator.vibrate(15); };
     cad.onclick=e=>{ const r=cad.querySelector('img').getBoundingClientRect(); const p={x:Math.round((e.clientX-r.left)/r.width*1000)/10, y:Math.round((e.clientY-r.top)/r.height*1000)/10};
+      if(J.inverse){ p.x=Math.round((100-p.x)*10)/10; p.y=Math.round((100-p.y)*10)/10; }
       if(p.x<0||p.x>100||p.y<0||p.y>100) return; placer(p); };
     $('#jLoupe').onclick=()=>Loupe.ouvrir(m.img, {placer, valider:()=>{ if(pt){ Loupe.fermer(); envoyerRep(pt); } }, pt:()=>pt});
     $('#jValiderPoint').onclick=()=>{ if(pt) envoyerRep(pt); }; }
@@ -3730,14 +3908,15 @@ function envoyerRep(v){ if(!J.q) return; Loupe.fermer(); J.reseau.envoyer({t:'re
 function jResultat(m){
   clearInterval(J.timer);
   const p=$('#jPlein'); p.className='plein '+(m.ok?'vert':'rouge'); p.style.display='flex';
-  p.innerHTML = `<div class="gros-ico">${m.ok?'🎁':(m.a?'❄️':'⏰')}</div><div class="msg">${m.ok?'Bravo !':(m.a?(m.pts>0?'Presque !':'Raté !'):'Trop tard !')}</div>
-    <div class="det">${m.pts>0?'+ '+m.pts+' points':''}</div><div class="det">Tu es <b>${m.rang}${m.rang===1?'er':'e'}</b> sur ${m.nb} · ${m.score} pts</div>
+  $('#jContenu').classList.remove('j-inverse');
+  p.innerHTML = `<div class="gros-ico">${m.bloque?'🚫':m.ok?'🎁':(m.a?'❄️':'⏰')}</div><div class="msg">${m.bloque?'Tu étais bloqué(e)':m.ok?'Bravo !':(m.a?(m.pts>0?'Presque !':'Raté !'):'Trop tard !')}</div>
+    <div class="det">${m.pts>0?'+ '+m.pts+' points'+(m.pari?' (× 2 !)':''):m.pts<0?'− '+(-m.pts)+' points (quitte ou double)':''}</div><div class="det">Tu es <b>${m.rang}${m.rang===1?'er':'e'}</b> sur ${m.nb} · ${m.score} pts</div>
     ${!m.ok?`<div class="det" style="font-size:17px;white-space:pre-line;margin-top:14px;background:rgba(0,0,0,.25);padding:10px;border-radius:12px">Bonne réponse :\n${esc(m.correction)}</div>`:''}`;
   if(navigator.vibrate) navigator.vibrate(m.ok?[60,60,60]:200);
 }
 function masquerPlein(){ $('#jPlein').style.display='none'; }
 function jFin(m){
-  masquerPlein(); clearInterval(J.timer);
+  masquerPlein(); clearInterval(J.timer); $('#jContenu').classList.remove('j-inverse');
   const med = m.rang===1?'🥇':m.rang===2?'🥈':m.rang===3?'🥉':'🎄';
   $('#jContenu').innerHTML = entete()+`<div style="font-size:110px;margin-top:20px">${med}</div><div class="titre" style="font-size:34px">${m.rang}${m.rang===1?'er':'e'} sur ${m.nb}</div><p style="font-size:22px">${m.score} points</p><p>Joyeuses fêtes ! 🎅</p>`;
 }
