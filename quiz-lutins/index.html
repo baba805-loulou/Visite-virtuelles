@@ -2710,6 +2710,7 @@ const LETTRES = 'ABCDEF';
 const AVATARS = ['🎅','🤶','🦌','⛄','🧝','🐧','🍪','⭐','🎁','🦊'];
 const DECOS = ['🎅','🦌','⛄','🧝','🎁','🍪','🔔','🐧','🤶','🕯️'];
 const PREFIXE_PEER = 'aupetitpedago-lutins-';
+const FIREBASE_URL = 'https://quizzlutin-default-rtdb.europe-west1.firebasedatabase.app'; // base de données Firebase (Realtime Database) du jeu : si elle est remplie, les téléphones passent par elle
 const URL_EN_LIGNE_DEFAUT = 'https://baba805-loulou.github.io/Visite-virtuelles/quiz-lutins/'; // adresse publique du jeu (si la page est ouverte depuis l'ordinateur)
 const TEMPS_DEFAUT = 20;
 
@@ -2894,6 +2895,13 @@ REPONSE: FAUX
 TEMPS: 15`;
 
 let IMAGES = [];
+let IMAGES_TEL = []; // versions allégées (1000 px max, JPEG) envoyées aux téléphones
+function preparerImagesTel(){
+  IMAGES_TEL=[];
+  A.quiz.questions.forEach(q=>{ if(q.type!=='point'||!q.image) return; const k=q.image-1, src=IMAGES[k]; if(!src||IMAGES_TEL[k]) return;
+    const im=new Image(); im.onload=()=>{ const sc=Math.min(1,1000/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
+      const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); try{ IMAGES_TEL[k]=c.toDataURL('image/jpeg',.85); }catch(e){} }; im.src=src; });
+}
 /* Les images sont gardées dans la base du navigateur (IndexedDB), trop lourdes pour localStorage */
 const BaseImages = {
   ouvrir(){ return new Promise((ok,ko)=>{ const r=indexedDB.open('lutins',1); r.onupgradeneeded=()=>r.result.createObjectStore('images'); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); },
@@ -3097,8 +3105,47 @@ function imageOrigine(page, bo){
    RÉSEAU : PeerJS (téléphones, internet) ou BroadcastChannel (test local, #test)
    ===================================================================== */
 const MODE_TEST = /[#&?]test\b/.test(location.href);
-function creerHote(code, rappels){ return MODE_TEST ? hoteBC(code,rappels) : hotePeer(code,rappels); }
-function creerClient(code, rappels){ return MODE_TEST ? clientBC(code,rappels) : clientPeer(code,rappels); }
+function creerHote(code, rappels){ return MODE_TEST ? hoteBC(code,rappels) : FIREBASE_URL ? hoteFB(code,rappels) : hotePeer(code,rappels); }
+function creerClient(code, rappels){ return MODE_TEST ? clientBC(code,rappels) : FIREBASE_URL ? clientFB(code,rappels) : clientPeer(code,rappels); }
+function avecPeer(){ return !MODE_TEST && !FIREBASE_URL; }
+
+/* --- Firebase Realtime Database (API REST + flux SSE) : passe par le web normal (https), pas de liaison directe --- */
+function fbBase(code){ return FIREBASE_URL.replace(/\/$/,'')+'/lutins/'+code; }
+function fbEcrire(url, methode, corps){ return fetch(url+'.json',{method:methode, body:corps===undefined?undefined:JSON.stringify(corps)}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); }
+function fbEcouter(url, surMessage, surOuvert, surErreur, ignorerExistant){
+  const vus=new Set(); let premier=true;
+  const es=new EventSource(url+'.json');
+  const traiter=(ev)=>{ let o; try{ o=JSON.parse(ev.data); }catch(e){ return; } if(!o) return;
+    if(o.path==='/'){ const d=o.data||{}; Object.keys(d).forEach(k=>{ if(vus.has(k)) return; vus.add(k); if(!(premier&&ignorerExistant)) surMessage(d[k]); }); premier=false; return; }
+    const k=o.path.split('/')[1]; if(!k||vus.has(k)) return; vus.add(k); if(o.data!=null) surMessage(o.data); };
+  es.addEventListener('put',traiter); es.addEventListener('patch',traiter);
+  es.onopen=()=>surOuvert&&surOuvert(); es.onerror=()=>{ if(es.readyState===2) surErreur&&surErreur(); };
+  es.addEventListener('cancel',()=>surErreur&&surErreur()); es.addEventListener('auth_revoked',()=>surErreur&&surErreur());
+  return es;
+}
+function hoteFB(code, r){
+  const base=fbBase(code); let es=null;
+  fbEcrire(base,'PUT',{cree:{'.sv':'timestamp'}}).then(()=>{
+    es=fbEcouter(base+'/c2h', m=>{ if(m&&m.de) r.message(m.de, m.d); }, ()=>r.ouvert&&r.ouvert(), ()=>r.erreur&&r.erreur({type:'firebase'}), false);
+  }).catch(e=>r.erreur&&r.erreur({type:'firebase '+e.message}));
+  return {
+    envoyer(id,msg){ fbEcrire(base+'/h2c/'+id,'POST',msg).catch(()=>{}); },
+    tous(msg){ fbEcrire(base+'/tous','POST',msg).catch(()=>{}); },
+    fermer(){ try{ es&&es.close(); }catch(e){} fbEcrire(base,'DELETE').catch(()=>{}); }
+  };
+}
+function clientFB(code, r){
+  const base=fbBase(code), moi='f'+Math.random().toString(36).slice(2,10); let es1=null, es2=null, n=0;
+  r.etape && r.etape('serveur');
+  fbEcrire(base+'/cree','GET').then(v=>{
+    if(!v){ r.erreur && r.erreur('introuvable'); return; }
+    r.etape && r.etape('prof');
+    const ok=()=>{ if(++n===2) r.ouvert && r.ouvert(); };
+    es1=fbEcouter(base+'/h2c/'+moi, m=>r.message(m), ok, ()=>r.coupe&&r.coupe(), false);
+    es2=fbEcouter(base+'/tous', m=>r.message(m), ok, ()=>r.coupe&&r.coupe(), true);
+  }).catch(e=>r.erreur && r.erreur('réseau'));
+  return { envoyer(m){ fbEcrire(base+'/c2h','POST',{de:moi,d:m}).catch(()=>{}); }, fermer(){ try{es1&&es1.close(); es2&&es2.close();}catch(e){} } };
+}
 
 /* Relais TURN gratuit (Open Relay de Metered, accès « static auth » public) : utilisé quand le réseau
    bloque la liaison directe téléphone ↔ ordinateur. Identifiant temporaire calculé ici (HMAC-SHA1). */
@@ -3116,7 +3163,7 @@ async function serveursIce(){
   }catch(e){ console.warn('relais indisponible',e); }
   return _ice=base;
 }
-if(!MODE_TEST) serveursIce();
+if(avecPeer()) serveursIce();
 function optionsPeer(){ return {debug:0, config:{iceServers:_ice||[{urls:'stun:stun.l.google.com:19302'}]}}; }
 function hotePeer(code, r){
   const peer = new Peer(PREFIXE_PEER+code, optionsPeer());
@@ -3279,12 +3326,13 @@ function ouvrirSalon(){
   if(url){ try{ const qr=qrcode(0,'M'); qr.addData(url); qr.make(); $('#qr').innerHTML=qr.createImgTag(8,8); }catch(e){} $('#urlJeu').textContent=url.replace(/^https?:\/\//,''); }
   else { $('#qr').innerHTML='<div style="color:#14213d;width:240px;padding:20px">Pour le QR code, ouvre ce quiz depuis son adresse en ligne.</div>'; }
   if(A.reseau) A.reseau.fermer();
-  if(!MODE_TEST && typeof Peer==='undefined'){ $('#etatReseau').textContent='Module réseau absent.'; montrer('e-salon'); return; }
+  if(avecPeer() && typeof Peer==='undefined'){ $('#etatReseau').textContent='Module réseau absent.'; montrer('e-salon'); return; }
   A.reseau = creerHote(A.code, {
     ouvert(){ $('#etatReseau').innerHTML='<span class="ok">✔ Prêt : les joueurs peuvent entrer</span>'; },
     erreur(e){ if(e && e.type==='unavailable-id'){ ouvrirSalon(); return; } $('#etatReseau').innerHTML='<span class="err">⚠ Pas de connexion au serveur de jeu ('+esc(e&&e.type||e)+'). Vérifie internet ou passe en mode « un seul écran ».</span>'; },
     message: recuHote, depart(id){ const k=A.conn2cle.get(id); if(k&&A.joueurs.get(k)) A.joueurs.get(k).conn=null; }
   });
+  try{ preparerImagesTel(); }catch(e){}
   montrer('e-salon'); Musique.volume(1); Musique.demarrer();
 }
 function majSalon(){
@@ -3337,6 +3385,7 @@ $('#btnDemarrerEquipes').onclick=()=>{
 
 /* --- déroulement --- */
 function demarrerPartie(){
+  try{ preparerImagesTel(); }catch(e){}
   Musique.demarrer();
   const n=A.quiz.questions.length; A.ordreQ=[...Array(n).keys()].filter(i=>{ const x=A.quiz.questions[i]; return x.type!=='point' || (x.zone && x.image && IMAGES[x.image-1]); });
   if(A.ordreQ.length<n) toast((n-A.ordreQ.length)+' question(s) « touche l\'image » sans zone ou sans image ont été mises de côté.',5000); if($('#optMelange').checked) A.ordreQ=melanger(A.ordreQ);
@@ -3356,7 +3405,7 @@ function melangerOrdre(n){ let o; do{ o=melanger([...Array(n).keys()]); } while(
 function msgQuestion(){
   const q=A.q, base={t:'q', i:A.iq, n:A.ordreQ.length, type:q.type, texte:q.texte, temps:tempsQ(), reste:Math.max(0,Math.round((A.fin-Date.now())/1000))};
   if(q.image) base.image=1;
-  if(q.type==='point') base.img=IMAGES[q.image-1];
+  if(q.type==='point') base.img=IMAGES_TEL[q.image-1]||IMAGES[q.image-1];
   if(q.type==='choix') base.options=q.options;
   if(q.type==='ordre') base.elements=A.ordreAffiche.map(i=>q.elements[i]);
   return base;
@@ -3565,7 +3614,7 @@ $('#jEntrer').onclick=()=>{
   const code=$('#jCode').value.replace(/\D/g,''), nom=$('#jNom').value.trim();
   if(code.length!==5){ $('#jErreur').textContent='Le code a 5 chiffres.'; return; }
   if(!nom){ $('#jErreur').textContent='Écris ton prénom.'; return; }
-  if(!MODE_TEST && typeof Peer==='undefined'){ $('#jErreur').textContent='Module réseau absent.'; return; }
+  if(avecPeer() && typeof Peer==='undefined'){ $('#jErreur').textContent='Module réseau absent.'; return; }
   J.code=code; J.nom=nom; localStorage.setItem('lutins_nom',nom); localStorage.setItem('lutins_av',J.av);
   $('#jEntrer').disabled=true; $('#jErreur').textContent='Connexion…';
   if(J.reseau) J.reseau.fermer();
