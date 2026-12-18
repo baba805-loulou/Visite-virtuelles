@@ -3100,8 +3100,26 @@ const MODE_TEST = /[#&?]test\b/.test(location.href);
 function creerHote(code, rappels){ return MODE_TEST ? hoteBC(code,rappels) : hotePeer(code,rappels); }
 function creerClient(code, rappels){ return MODE_TEST ? clientBC(code,rappels) : clientPeer(code,rappels); }
 
+/* Relais TURN gratuit (Open Relay de Metered, accès « static auth » public) : utilisé quand le réseau
+   bloque la liaison directe téléphone ↔ ordinateur. Identifiant temporaire calculé ici (HMAC-SHA1). */
+const RELAIS_HOTE='staticauth.openrelay.metered.ca', RELAIS_SECRET='openrelayprojectsecret';
+let _ice=null;
+async function serveursIce(){
+  if(_ice) return _ice;
+  const base=[{urls:'stun:stun.l.google.com:19302'}];
+  try{
+    const user=(Math.floor(Date.now()/1000)+12*3600)+':lutins';
+    const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(RELAIS_SECRET),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+    const sig=new Uint8Array(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(user)));
+    const cred=btoa(String.fromCharCode(...sig));
+    base.push({urls:['turn:'+RELAIS_HOTE+':80','turn:'+RELAIS_HOTE+':443?transport=tcp','turns:'+RELAIS_HOTE+':443?transport=tcp'],username:user,credential:cred});
+  }catch(e){ console.warn('relais indisponible',e); }
+  return _ice=base;
+}
+if(!MODE_TEST) serveursIce();
+function optionsPeer(){ return {debug:0, config:{iceServers:_ice||[{urls:'stun:stun.l.google.com:19302'}]}}; }
 function hotePeer(code, r){
-  const peer = new Peer(PREFIXE_PEER+code, {debug:0});
+  const peer = new Peer(PREFIXE_PEER+code, optionsPeer());
   const conns = new Map(); let n=0;
   peer.on('open', ()=>r.ouvert && r.ouvert());
   peer.on('error', e=>r.erreur && r.erreur(e));
@@ -3123,7 +3141,7 @@ function clientPeer(code, r){
   let peer=null, conn=null, ferme=false, essais=0;
   function connecter(){
     if(ferme) return;
-    if(!peer || peer.destroyed){ peer = new Peer({debug:0}); r.etape && r.etape('serveur');
+    if(!peer || peer.destroyed){ peer = new Peer(optionsPeer()); r.etape && r.etape('serveur');
       peer.on('open', ()=>{ r.etape && r.etape('prof'); ouvrirConn(); });
       peer.on('error', e=>{ if(e.type==='peer-unavailable'){ r.erreur && r.erreur('introuvable'); } else { r.erreur && r.erreur(e.type||'reseau'); setTimeout(relancer,2500);} });
       peer.on('disconnected', ()=>{ try{ peer.reconnect(); }catch(e){} });
