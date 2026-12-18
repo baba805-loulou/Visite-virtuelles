@@ -98,6 +98,14 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
 #calque{position:absolute;inset:0;pointer-events:none}
 .j-image{position:relative;display:block;line-height:0;margin-top:10px;touch-action:manipulation}
 .j-image img{width:100%;display:block;border-radius:10px;background:#fff}
+.j-loupe{display:block;margin:6px auto 0;font-size:15px;padding:6px 14px}
+#jZoom{position:fixed;inset:0;z-index:30;background:#0b1530;display:none;flex-direction:column;touch-action:none}
+#jZoom .zone{flex:1;overflow:hidden;position:relative;touch-action:none}
+#jZoom .cadre{position:absolute;left:0;top:0;transform-origin:0 0;line-height:0}
+#jZoom .cadre img{display:block;background:#fff;user-select:none;-webkit-user-select:none;pointer-events:none}
+#jZoom .barre{display:flex;gap:8px;padding:8px;justify-content:center;background:#14213d}
+#jZoom .barre button{font-size:19px;padding:10px 14px;white-space:nowrap}
+#jZoom .aide{color:#cfe0ff;text-align:center;font-size:14px;padding:4px}
 .j-marque{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(244,201,93,.55);border:4px solid #f4c95d;box-shadow:0 0 0 2px #14213d;pointer-events:none}
 #zoom{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;cursor:zoom-out}
 #zoom img{max-width:96vw;max-height:94vh;background:#fff;border-radius:8px}
@@ -343,6 +351,8 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
   <div class="j-centre" id="jContenu"></div>
 </section>
 <div class="plein" id="jPlein" style="display:none"></div>
+<div id="jZoom"><div class="aide" id="jZoomAide">Écarte deux doigts pour zoomer, glisse pour te déplacer.</div><div class="zone" id="jZoomZone"><div class="cadre" id="jZoomCadre"><img id="jZoomImg" alt=""><div class="j-marque" id="jZoomMarque" style="display:none"></div></div></div>
+<div class="barre"><button id="jZoomMoins">－</button><button id="jZoomPlus">＋</button><button class="btn-vert" id="jZoomValider" style="display:none">✔ Valider</button><button id="jZoomFermer">✖ Fermer</button></div></div>
 
 <input type="file" hidden>
 <script>//---------------------------------------------------------------------
@@ -2895,11 +2905,11 @@ REPONSE: FAUX
 TEMPS: 15`;
 
 let IMAGES = [];
-let IMAGES_TEL = []; // versions allégées (1000 px max, JPEG) envoyées aux téléphones
+let IMAGES_TEL = []; // versions allégées (1600 px max, JPEG) envoyées aux téléphones
 function preparerImagesTel(){
   IMAGES_TEL=[];
-  A.quiz.questions.forEach(q=>{ if(q.type!=='point'||!q.image) return; const k=q.image-1, src=IMAGES[k]; if(!src||IMAGES_TEL[k]) return;
-    const im=new Image(); im.onload=()=>{ const sc=Math.min(1,1000/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
+  A.quiz.questions.forEach(q=>{ if(!q.image) return; const k=q.image-1, src=IMAGES[k]; if(!src||IMAGES_TEL[k]) return;
+    const im=new Image(); im.onload=()=>{ const sc=Math.min(1,1600/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
       const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); try{ IMAGES_TEL[k]=c.toDataURL('image/jpeg',.85); }catch(e){} }; im.src=src; });
 }
 /* Les images sont gardées dans la base du navigateur (IndexedDB), trop lourdes pour localStorage */
@@ -3405,7 +3415,7 @@ function melangerOrdre(n){ let o; do{ o=melanger([...Array(n).keys()]); } while(
 function msgQuestion(){
   const q=A.q, base={t:'q', i:A.iq, n:A.ordreQ.length, type:q.type, texte:q.texte, temps:tempsQ(), reste:Math.max(0,Math.round((A.fin-Date.now())/1000))};
   if(q.image) base.image=1;
-  if(q.type==='point') base.img=IMAGES_TEL[q.image-1]||IMAGES[q.image-1];
+  if(q.image && (IMAGES_TEL[q.image-1]||IMAGES[q.image-1])) base.img=IMAGES_TEL[q.image-1]||IMAGES[q.image-1];
   if(q.type==='choix') base.options=q.options;
   if(q.type==='ordre') base.elements=A.ordreAffiche.map(i=>q.elements[i]);
   return base;
@@ -3642,7 +3652,7 @@ function jAttente(txt, bienvenue){
 function jQuestion(m){
   J.q=m; J.choixOrdre=[];
   let html = entete()+`<div class="ligne" style="justify-content:space-between"><span class="pastille">${m.i+1} / ${m.n}</span><span class="pastille" id="jChrono">${m.reste||m.temps}</span></div>
-    <div class="j-q" style="margin-top:8px">${esc(m.texte)}</div>${m.image&&m.type!=='point'?'<p style="margin:6px 0 0">🖼️ Regarde l\'image au tableau</p>':''}`;
+    <div class="j-q" style="margin-top:8px">${esc(m.texte)}</div>${m.type!=='point' ? (m.img ? '<div class="j-image" id="jImageQ"><img src="'+m.img+'" alt=""></div><button class="j-loupe" id="jLoupe">🔍 Agrandir l\'image</button>' : (m.image?'<p style="margin:6px 0 0">🖼️ Regarde l\'image au tableau</p>':'')) : ''}`;
   if(m.type==='choix'||m.type==='vf'){
     const opts = m.type==='vf'?['VRAI','FAUX']:m.options;
     html += `<div class="j-tuiles ${opts.length>4?'':''}">`+opts.map((o,i)=>`<div class="tuile c${m.type==='vf'?(i?0:1):i}" data-r="${i}"><span class="sym" style="font-size:34px">${m.type==='vf'?(i?'✖':'✔'):SYM[i]}</span><span>${esc(o)}</span></div>`).join('')+'</div>';
@@ -3652,6 +3662,7 @@ function jQuestion(m){
   } else if(m.type==='point'){
     html += `<p class="info" style="margin:6px 0 0">Touche l'image à l'endroit de ta réponse, puis valide.</p>
       <div class="j-image" id="jImage"><img src="${m.img||''}" alt=""><div class="j-marque" id="jMarque" style="display:none"></div></div>
+      <button class="j-loupe" id="jLoupe">🔍 Agrandir pour viser</button>
       <button class="btn-vert gros" id="jValiderPoint" style="width:100%;margin-top:10px" disabled>✔ Valider</button>`;
   } else {
     html += `<input type="text" id="jNombre" inputmode="decimal" placeholder="ta réponse" style="width:100%;margin-top:14px;text-align:center;font-size:34px">
@@ -3660,10 +3671,13 @@ function jQuestion(m){
   $('#jContenu').innerHTML=html;
   if(m.type==='choix'||m.type==='vf') $$('#jContenu .tuile[data-r]').forEach(t=>t.onclick=()=>envoyerRep(+t.dataset.r));
   if(m.type==='ordre'){ dessinerOrdreJ(); $('#jEffacer').onclick=()=>{J.choixOrdre=[];dessinerOrdreJ();}; $('#jValiderOrdre').onclick=()=>envoyerRep(J.choixOrdre.slice()); }
+  if(m.img && m.type!=='point'){ const ouvrir=()=>Loupe.ouvrir(m.img,null); $('#jImageQ').onclick=ouvrir; $('#jLoupe').onclick=ouvrir; }
   if(m.type==='point'){ let pt=null; const cad=$('#jImage');
-    cad.onclick=e=>{ const r=cad.querySelector('img').getBoundingClientRect(); pt={x:Math.round((e.clientX-r.left)/r.width*1000)/10, y:Math.round((e.clientY-r.top)/r.height*1000)/10};
-      if(pt.x<0||pt.x>100||pt.y<0||pt.y>100){ pt=null; return; }
-      const mk=$('#jMarque'); mk.style.display='block'; mk.style.left=pt.x+'%'; mk.style.top=pt.y+'%'; $('#jValiderPoint').disabled=false; if(navigator.vibrate) navigator.vibrate(15); };
+    const placer=p=>{ pt=p; for(const mk of [$('#jMarque'),$('#jZoomMarque')]){ if(!mk) continue; mk.style.display='block'; mk.style.left=pt.x+'%'; mk.style.top=pt.y+'%'; }
+      $('#jValiderPoint').disabled=false; $('#jZoomValider').disabled=false; if(navigator.vibrate) navigator.vibrate(15); };
+    cad.onclick=e=>{ const r=cad.querySelector('img').getBoundingClientRect(); const p={x:Math.round((e.clientX-r.left)/r.width*1000)/10, y:Math.round((e.clientY-r.top)/r.height*1000)/10};
+      if(p.x<0||p.x>100||p.y<0||p.y>100) return; placer(p); };
+    $('#jLoupe').onclick=()=>Loupe.ouvrir(m.img, {placer, valider:()=>{ if(pt){ Loupe.fermer(); envoyerRep(pt); } }, pt:()=>pt});
     $('#jValiderPoint').onclick=()=>{ if(pt) envoyerRep(pt); }; }
   if(m.type==='nombre'){ const go=()=>{ const v=nombreFr($('#jNombre').value); if(isNaN(v)){ $('#jNombre').style.borderColor='#ff5a6a'; return;} envoyerRep(v); };
     $('#jValiderNombre').onclick=go; $('#jNombre').onkeydown=e=>{ if(e.key==='Enter') go(); }; }
@@ -3677,7 +3691,42 @@ function dessinerOrdreJ(){
   $$('#jOrdre .tuile').forEach(t=>t.onclick=()=>{ const k=+t.dataset.k; const p=J.choixOrdre.indexOf(k); if(p>=0) J.choixOrdre.splice(p,1); else J.choixOrdre.push(k); dessinerOrdreJ(); });
   $('#jValiderOrdre').disabled = J.choixOrdre.length!==m.elements.length;
 }
-function envoyerRep(v){ if(!J.q) return; J.reseau.envoyer({t:'rep',i:J.q.i,v}); J.q=null; jAttente('Réponse envoyée ! ⏳'); if(navigator.vibrate) navigator.vibrate(40); }
+/* loupe plein écran sur le téléphone : pincer pour zoomer, glisser pour se déplacer, toucher pour viser (questions « touche l'image ») */
+const Loupe={ s:1, x:0, y:0, mode:null, ptrs:new Map(),
+  ouvrir(src, mode){ this.mode=mode; const z=$('#jZoom'); z.style.display='flex'; $('#jZoomImg').src=src; $('#jZoomValider').style.display=mode?'':'none';
+    $('#jZoomAide').textContent = mode ? 'Zoome avec deux doigts, puis touche l\'endroit de ta réponse et valide.' : 'Écarte deux doigts pour zoomer, glisse pour te déplacer.';
+    const mk=$('#jZoomMarque'), p=mode&&mode.pt(); mk.style.display=p?'block':'none'; if(p){ mk.style.left=p.x+'%'; mk.style.top=p.y+'%'; } $('#jZoomValider').disabled=!p;
+    const img=$('#jZoomImg'); const go=()=>{ const zr=$('#jZoomZone').getBoundingClientRect(); const w=zr.width, h=zr.height, iw=img.naturalWidth||1, ih=img.naturalHeight||1;
+      const f=Math.min(w/iw,h/ih); img.style.width=iw*f+'px'; img.style.height=ih*f+'px'; this.base={w:iw*f,h:ih*f,W:w,H:h}; this.s=1; this.x=(w-iw*f)/2; this.y=(h-ih*f)/2; this.appliquer(); };
+    if(img.complete && img.naturalWidth) go(); else img.onload=go; },
+  fermer(){ $('#jZoom').style.display='none'; this.ptrs.clear(); },
+  appliquer(){ const b=this.base; if(!b) return; const w=b.w*this.s, h=b.h*this.s;
+    this.x = w<=b.W ? (b.W-w)/2 : Math.min(0,Math.max(b.W-w,this.x)); this.y = h<=b.H ? (b.H-h)/2 : Math.min(0,Math.max(b.H-h,this.y));
+    $('#jZoomCadre').style.transform=`translate(${this.x}px,${this.y}px) scale(${this.s})`;
+    const mk=$('#jZoomMarque'); mk.style.transform=`scale(${1/this.s})`; },
+  zoomer(f, cx, cy){ const ns=Math.max(1,Math.min(8,this.s*f)); const k=ns/this.s; this.x=cx-(cx-this.x)*k; this.y=cy-(cy-this.y)*k; this.s=ns; this.appliquer(); }
+};
+(function(){ const zone=$('#jZoomZone'); let dep=null, pinch=null, bouge=false, t0=0;
+  const pos=e=>{ const r=zone.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+  zone.addEventListener('pointerdown',e=>{ zone.setPointerCapture(e.pointerId); Loupe.ptrs.set(e.pointerId,pos(e));
+    if(Loupe.ptrs.size===1){ dep={p:pos(e),x:Loupe.x,y:Loupe.y}; bouge=false; t0=Date.now(); }
+    if(Loupe.ptrs.size===2){ const [a,b]=[...Loupe.ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:Loupe.s}; bouge=true; } });
+  zone.addEventListener('pointermove',e=>{ if(!Loupe.ptrs.has(e.pointerId)) return; Loupe.ptrs.set(e.pointerId,pos(e));
+    if(Loupe.ptrs.size>=2 && pinch){ const [a,b]=[...Loupe.ptrs.values()]; const d=Math.hypot(a[0]-b[0],a[1]-b[1]); Loupe.zoomer((pinch.s*d/pinch.d)/Loupe.s,(a[0]+b[0])/2,(a[1]+b[1])/2); }
+    else if(dep){ const p=pos(e); if(Math.hypot(p[0]-dep.p[0],p[1]-dep.p[1])>8) bouge=true; if(bouge){ Loupe.x=dep.x+p[0]-dep.p[0]; Loupe.y=dep.y+p[1]-dep.p[1]; Loupe.appliquer(); } } });
+  const fin=e=>{ Loupe.ptrs.delete(e.pointerId); if(Loupe.ptrs.size<2) pinch=null;
+    if(Loupe.ptrs.size===0){ if(dep && !bouge && Date.now()-t0<400 && Loupe.mode){ const r=$('#jZoomImg').getBoundingClientRect();
+        const p={x:Math.round((e.clientX-r.left)/r.width*1000)/10, y:Math.round((e.clientY-r.top)/r.height*1000)/10}; if(p.x>=0&&p.x<=100&&p.y>=0&&p.y<=100) Loupe.mode.placer(p); }
+      dep=null; }
+    else if(Loupe.ptrs.size===1){ const p=[...Loupe.ptrs.values()][0]; dep={p,x:Loupe.x,y:Loupe.y}; } };
+  zone.addEventListener('pointerup',fin); zone.addEventListener('pointercancel',fin);
+  zone.addEventListener('wheel',e=>{ e.preventDefault(); const p=pos(e); Loupe.zoomer(e.deltaY<0?1.2:1/1.2,p[0],p[1]); },{passive:false});
+  $('#jZoomPlus').onclick=()=>{ const b=Loupe.base; Loupe.zoomer(1.6,b.W/2,b.H/2); };
+  $('#jZoomMoins').onclick=()=>{ const b=Loupe.base; Loupe.zoomer(1/1.6,b.W/2,b.H/2); };
+  $('#jZoomFermer').onclick=()=>Loupe.fermer();
+  $('#jZoomValider').onclick=()=>Loupe.mode && Loupe.mode.valider();
+})();
+function envoyerRep(v){ if(!J.q) return; Loupe.fermer(); J.reseau.envoyer({t:'rep',i:J.q.i,v}); J.q=null; jAttente('Réponse envoyée ! ⏳'); if(navigator.vibrate) navigator.vibrate(40); }
 function jResultat(m){
   clearInterval(J.timer);
   const p=$('#jPlein'); p.className='plein '+(m.ok?'vert':'rouge'); p.style.display='flex';
