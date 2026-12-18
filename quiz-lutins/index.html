@@ -2755,18 +2755,18 @@ $('#btnSon').onclick=()=>{ Son.actif=!Son.actif; localStorage.setItem('lutins_so
 /* ---------------- Musique de Noël (airs traditionnels du domaine public, joués par le navigateur) ----------------
    Jingle Bells (J. Pierpont, 1857) et Douce nuit (F. Gruber, 1818) – notes MIDI, durées en temps */
 const AIRS = [
-  {nom:'Jingle Bells', tempo:132, notes:[
+  {nom:'Jingle Bells', tempo:132, grelots:1, notes:[
     [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],
     [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2],
     [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],
     [65,1],[65,1],[65,1],[65,1],[65,1],[64,1],[64,1],[64,.5],[64,.5],[67,1],[67,1],[65,1],[62,1],[60,4],[0,2]]},
-  {nom:'Douce nuit', tempo:150, notes:[
+  {nom:'Douce nuit', tempo:150, grelots:3, notes:[
     [67,1.5],[69,.5],[67,1],[64,3],[67,1.5],[69,.5],[67,1],[64,3],[74,2],[74,1],[71,3],[72,2],[72,1],[67,3],
     [69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],[69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],
     [74,2],[74,1],[77,1.5],[74,.5],[71,1],[72,3],[76,3],[72,1.5],[67,.5],[64,1],[67,1.5],[65,.5],[62,1],[60,6],[0,3]]}
 ];
 const Musique = {
-  actif: localStorage.getItem('lutins_musique')!=='0', joue:false, gain:null, air:0, idx:0, tProchaine:0, boucle:null, niveau:1,
+  actif: localStorage.getItem('lutins_musique')!=='0', joue:false, gain:null, air:0, idx:0, pos:0, tProchaine:0, boucle:null, niveau:1,
   demarrer(){
     Son.init(); if(!Son.ctx || this.joue) return; const c=Son.ctx;
     if(!this.gain){ this.gain=c.createGain(); this.gain.connect(c.destination); }
@@ -2783,9 +2783,28 @@ const Musique = {
     while(this.tProchaine < c.currentTime+.6){
       const air=AIRS[this.air], n=air.notes[this.idx], d=n[1]*60/air.tempo;
       if(n[0]) this.cloche(n[0], this.tProchaine, d);
-      this.tProchaine+=d; this.idx++;
-      if(this.idx>=air.notes.length){ this.idx=0; this.air=(this.air+1)%AIRS.length; }
+      // grelots : à chaque temps (Jingle Bells, + un petit coup à contretemps) ou au 1er temps de chaque mesure (Douce nuit)
+      const tb=60/air.tempo, pas=air.grelots||1;
+      for(let b=Math.ceil(this.pos-1e-6); b<this.pos+n[1]-1e-6; b++){
+        if(b%pas) continue; const t=this.tProchaine+(b-this.pos)*tb;
+        this.grelots(t, pas===1?(b%2?.6:1):.55);
+        if(pas===1) this.grelots(t+tb/2,.3);
+      }
+      this.pos+=n[1]; this.tProchaine+=d; this.idx++;
+      if(this.idx>=air.notes.length){ this.idx=0; this.pos=0; this.air=(this.air+1)%AIRS.length; }
     }
+  },
+  grelots(t,v){
+    const c=Son.ctx;
+    if(!this.bruit){ const n=Math.floor(c.sampleRate*.25), b=c.createBuffer(1,n,c.sampleRate), x=b.getChannelData(0); for(let i=0;i<n;i++) x[i]=Math.random()*2-1; this.bruit=b; }
+    const src=c.createBufferSource(); src.buffer=this.bruit;
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=7500; bp.Q.value=1.2;
+    const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.085*v,t+.008); g.gain.exponentialRampToValueAtTime(.0005,t+.16);
+    src.connect(bp).connect(g).connect(this.gain); src.start(t); src.stop(t+.2);
+    for(let k=0;k<4;k++){ // petites clochettes métalliques
+      const o=c.createOscillator(), gg=c.createGain(), tt=t+k*.012; o.type='sine'; o.frequency.value=3800+Math.random()*3500;
+      gg.gain.setValueAtTime(0,tt); gg.gain.linearRampToValueAtTime(.02*v,tt+.004); gg.gain.exponentialRampToValueAtTime(.0003,tt+.09);
+      o.connect(gg).connect(this.gain); o.start(tt); o.stop(tt+.1); }
   },
   cloche(midi,t,d){
     const c=Son.ctx, f=440*Math.pow(2,(midi-69)/12);
@@ -2832,7 +2851,8 @@ TEMPS: 30         (secondes, 20 par défaut)
 POINT: Touche le chauffe-eau sur le plan
 (image collée juste sous la question)
 ZONE: 40 20 55 45    (zone juste en % de l'image : gauche haut droite bas ;
-                      pas besoin de l'écrire : dessine-la à la souris dans l'aperçu)
+                      pas besoin de l'écrire : dessine-la à la souris dans l'aperçu ;
+                      plusieurs bonnes réponses = plusieurs lignes ZONE:)
 
 Photo ou plan : dans Word, colle l'image juste SOUS la question.
 Le jeu la retrouve dans le PDF et ajoute la ligne IMAGE: 1, IMAGE: 2…
@@ -2899,8 +2919,8 @@ function lireFormat(texte){
     if((m = K.match(/^(Q|QUESTION|QCM)\s*\d*\s*[:：]/))){ fin(); q={type:'choix',texte:l.slice(l.search(/[:：]/)+1).trim(),options:[],bonnes:[],ligne:i+1}; dernier='texte'; return; }
     if((m = K.match(/^(VF|VRAI\s*[-\/ OU]*\s*FAUX)\s*\d*\s*[:：]/))){ fin(); q={type:'vf',texte:l.slice(l.search(/[:：]/)+1).trim(),reponse:null,ligne:i+1}; dernier='texte'; return; }
     if((m = K.match(/^(CLASSEMENT|ORDRE|CLASSER)\s*\d*\s*[:：]/))){ fin(); q={type:'ordre',texte:l.slice(l.search(/[:：]/)+1).trim(),elements:[],ligne:i+1}; dernier='texte'; return; }
-    if((m = K.match(/^(POINT|TOUCHE|CLIC|TROUVE)\s*\d*\s*[:：]/))){ fin(); q={type:'point',texte:l.slice(l.search(/[:：]/)+1).trim(),zone:null,ligne:i+1}; dernier='texte'; return; }
-    if((m = K.match(/^ZONE\s*[:：]/))){ const v=(l.slice(l.search(/[:：]/)+1).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.')); if(v.length===4) q.zone=[Math.min(v[0],v[2]),Math.min(v[1],v[3]),Math.max(v[0],v[2]),Math.max(v[1],v[3])].map(x=>Math.max(0,Math.min(100,x))); dernier=null; return; }
+    if((m = K.match(/^(POINT|TOUCHE|CLIC|TROUVE)\s*\d*\s*[:：]/))){ fin(); q={type:'point',texte:l.slice(l.search(/[:：]/)+1).trim(),zone:null,zones:[],ligne:i+1}; dernier='texte'; return; }
+    if((m = K.match(/^ZONE\s*[:：]/))){ const v=(l.slice(l.search(/[:：]/)+1).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.')); if(v.length===4 && q.type==='point'){ q.zones.push([Math.min(v[0],v[2]),Math.min(v[1],v[3]),Math.max(v[0],v[2]),Math.max(v[1],v[3])].map(x=>Math.max(0,Math.min(100,x)))); q.zone=q.zones[0]; } dernier=null; return; }
     if((m = K.match(/^(NOMBRE|CHIFFRE|CALCUL)\s*\d*\s*[:：]/))){ fin(); q={type:'nombre',texte:l.slice(l.search(/[:：]/)+1).trim(),reponse:NaN,tolerance:0,ligne:i+1}; dernier='texte'; return; }
     if(!q) return; // texte avant la première question : ignoré (consignes du modèle)
     if((m = K.match(/^(REPONSE|BONNE REPONSE)\s*[:：]\s*(.*)$/))){
@@ -2954,7 +2974,7 @@ function versTexte(quiz){
     if(q.type==='choix'){ out.push('Q: '+q.texte); q.options.forEach((o,i)=>out.push(`${LETTRES[i]}) ${o}${q.bonnes.includes(i)?' *':''}`)); }
     if(q.type==='vf'){ out.push('VF: '+q.texte,'REPONSE: '+(q.reponse?'VRAI':'FAUX')); }
     if(q.type==='ordre'){ out.push('CLASSEMENT: '+q.texte); q.elements.forEach((o,i)=>out.push(`${i+1}) ${o}`)); }
-    if(q.type==='point'){ out.push('POINT: '+q.texte); if(q.zone) out.push('ZONE: '+q.zone.map(x=>Math.round(x*10)/10).join(' ')); }
+    if(q.type==='point'){ out.push('POINT: '+q.texte); (q.zones||[]).forEach(z=>out.push('ZONE: '+z.map(x=>Math.round(x*10)/10).join(' '))); }
     if(q.type==='nombre'){ out.push('NOMBRE: '+q.texte,'REPONSE: '+String(q.reponse).replace('.',',')); if(q.tolerance) out.push('TOLERANCE: '+String(q.tolerance).replace('.',',')); }
     if(q.image) out.push('IMAGE: '+q.image);
     if(q.temps) out.push('TEMPS: '+q.temps);
@@ -3190,12 +3210,12 @@ function ouvrirEditeur(texte, q){
 function apercu(q){
   apercu.q=q;
   const noms={choix:'Choix',vf:'Vrai/Faux',ordre:'Classement',nombre:'Nombre',point:'Touche l\'image'};
-  const rep=x=> x.type==='choix'? x.bonnes.map(i=>x.options[i]).join(' / ') : x.type==='vf'? (x.reponse?'VRAI':'FAUX') : x.type==='ordre'? x.elements.join(' → ') : x.type==='point' ? (x.zone?'zone placée (tu peux la redessiner)':'⚠ dessine la zone juste sur l\'image ci-dessous') : String(x.reponse).replace('.',',')+(x.tolerance?' (± '+String(x.tolerance).replace('.',',')+')':'');
+  const rep=x=> x.type==='choix'? x.bonnes.map(i=>x.options[i]).join(' / ') : x.type==='vf'? (x.reponse?'VRAI':'FAUX') : x.type==='ordre'? x.elements.join(' → ') : x.type==='point' ? (x.zone?(x.zones.length>1?x.zones.length+' bonnes zones':'zone placée')+' (glisse pour en ajouter une, clique dans une zone pour l\'enlever)':'⚠ dessine la zone juste sur l\'image ci-dessous') : String(x.reponse).replace('.',',')+(x.tolerance?' (± '+String(x.tolerance).replace('.',',')+')':'');
   $('#apercu').innerHTML = (q.erreurs.length?'<p class="err">⚠ '+q.erreurs.map(esc).join('<br>⚠ ')+'</p>':'')
    + `<p><b>${esc(q.titre||'Sans titre')}</b> – ${q.questions.length} question(s)</p><ol>`
    + q.questions.map((x,k)=>`<li><span class="pastille">${noms[x.type]}</span> ${esc(x.texte)}<br><span class="info">✔ ${esc(rep(x))}</span>${
        x.image ? (x.type==='point'
-         ? `<br><div class="cadre-img dessin" data-k="${k}" style="max-width:100%"><img src="${IMAGES[x.image-1]}" style="max-height:260px;max-width:100%;display:block">${x.zone?`<div class="zone-juste" style="${styleZone(x.zone)}"></div>`:''}</div>`
+         ? `<br><div class="cadre-img dessin" data-k="${k}" style="max-width:100%"><img src="${IMAGES[x.image-1]}" style="max-height:260px;max-width:100%;display:block">${(x.zones||[]).map(z=>`<div class="zone-juste" style="${styleZone(z)}"></div>`).join('')}</div>`
          : `<br><img src="${IMAGES[x.image-1]}" style="max-height:70px;border-radius:6px;margin-top:4px">`) : ''}</li>`).join('') + '</ol>';
   $$('#apercu .dessin').forEach(c=>activerDessinZone(c));
 }
@@ -3205,11 +3225,14 @@ function activerDessinZone(cadre){
   let d=null, rect=null;
   const pos=e=>{ const r=cadre.querySelector('img').getBoundingClientRect(); return [Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)), Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]; };
   cadre.addEventListener('pointerdown',e=>{ e.preventDefault(); cadre.setPointerCapture(e.pointerId); d=pos(e);
-    rect=cadre.querySelector('.zone-juste'); if(!rect){ rect=document.createElement('div'); rect.className='zone-juste'; cadre.appendChild(rect); } rect.setAttribute('style',styleZone([...d,...d])); });
+    rect=document.createElement('div'); rect.className='zone-juste'; cadre.appendChild(rect); rect.setAttribute('style',styleZone([...d,...d])); });
   cadre.addEventListener('pointermove',e=>{ if(!d) return; const p=pos(e); rect.setAttribute('style',styleZone([Math.min(d[0],p[0]),Math.min(d[1],p[1]),Math.max(d[0],p[0]),Math.max(d[1],p[1])])); });
   cadre.addEventListener('pointerup',e=>{ if(!d) return; const p=pos(e); const z=[Math.min(d[0],p[0]),Math.min(d[1],p[1]),Math.max(d[0],p[0]),Math.max(d[1],p[1])]; d=null;
-    if(z[2]-z[0]<1 || z[3]-z[1]<1){ toast('Fais glisser pour dessiner un rectangle autour de la bonne réponse.'); return; }
-    const q=apercu.q, x=q.questions[+cadre.dataset.k]; x.zone=z.map(v=>Math.round(v*10)/10);
+    const q=apercu.q, x=q.questions[+cadre.dataset.k]; x.zones=x.zones||[];
+    if(z[2]-z[0]<1 || z[3]-z[1]<1){ rect.remove(); const k=x.zones.findIndex(r=>p[0]>=r[0]&&p[0]<=r[2]&&p[1]>=r[1]&&p[1]<=r[3]);
+      if(k<0){ toast('Fais glisser pour dessiner un rectangle autour de la bonne réponse.'); return; }
+      x.zones.splice(k,1); x.zone=x.zones[0]||null; $('#zoneTexte').value=versTexte(q); apercu(q); toast('Zone enlevée'); return; }
+    x.zones.push(z.map(v=>Math.round(v*10)/10)); x.zone=x.zones[0];
     q.erreurs=q.erreurs.filter(t=>!t.includes('ligne '+x.ligne+')'));
     $('#zoneTexte').value=versTexte(q); apercu(q); toast('Zone enregistrée ✔ (clique « Vérifier et utiliser »)'); });
 }
@@ -3306,7 +3329,7 @@ function questionSuivante(){
   A.q = A.quiz.questions[A.ordreQ[A.iq]];
   A.ordreAffiche = A.q.type==='ordre' ? melangerOrdre(A.q.elements.length) : null;
   A.joueurs.forEach(j=>{ j.rep=null; j.pts=0; j.ok=false; j.dernierGain=0; });
-  A.equipes.forEach(e=>{ e.rep=null; e.ok=null; e.dernierGain=0; });
+  A.equipes.forEach(e=>{ e.rep=null; e.ok=null; e.dernierGain=0; e.tRep=null; });
   afficherQuestion();
 }
 function melangerOrdre(n){ let o; do{ o=melanger([...Array(n).keys()]); } while(n>1 && o.every((v,i)=>v===i)); return o; }
@@ -3363,11 +3386,11 @@ function dessinerReponses(revele){
   } else if(q.type==='point'){
     if(!revele){ z.innerHTML = `<div class="grand-nombre">📍</div><p style="text-align:center;font-size:22px;font-weight:800">${A.mode==='tel'?'Touchez l\'image sur votre téléphone, puis validez.':'Chaque équipe vient montrer sa réponse sur l\'image.'}</p>`; $('#calque').innerHTML=''; }
     else {
-      let html=`<div class="zone-juste" style="${styleZone(q.zone)}"></div>`;
+      let html=q.zones.map(r=>`<div class="zone-juste" style="${styleZone(r)}"></div>`).join('');
       let nbOk=0, nbRep=0;
       if(A.mode==='tel') A.joueurs.forEach(j=>{ if(j.rep&&typeof j.rep==='object'){ nbRep++; if(j.ok) nbOk++; html+=`<div class="pt-joueur ${j.ok?'ok':'ko'}" style="left:${j.rep.x}%;top:${j.rep.y}%" title="${esc(j.nom)}"></div>`; } });
       $('#calque').innerHTML=html;
-      z.innerHTML = `<div class="grand-nombre">✅</div><p style="text-align:center;font-size:22px;font-weight:800">La bonne zone est en vert.</p>${A.mode==='tel'?`<p style="text-align:center;font-size:20px">${nbOk} joueur(s) sur ${nbRep} ont trouvé.</p>`:''}`;
+      z.innerHTML = `<div class="grand-nombre">✅</div><p style="text-align:center;font-size:22px;font-weight:800">${q.zones.length>1?'Les bonnes zones sont en vert.':'La bonne zone est en vert.'}</p>${A.mode==='tel'?`<p style="text-align:center;font-size:20px">${nbOk} joueur(s) sur ${nbRep} ont trouvé.</p>`:''}`;
     }
   } else {
     z.innerHTML = revele ? `<div class="grand-nombre">✅ ${esc(String(q.reponse).replace('.',','))}</div>${q.tolerance?`<p style="text-align:center">(accepté de ${fmt(q.reponse-q.tolerance)} à ${fmt(q.reponse+q.tolerance)})</p>`:''}${A.mode==='tel'?resumeNombres():''}`
@@ -3404,7 +3427,7 @@ function corrigerJoueur(j){
     const choisis = Array.isArray(j.rep)? j.rep.map(k=>A.ordreAffiche[k]) : [];
     let bons=0; choisis.forEach((v,pos)=>{ if(v===pos) bons++; }); frac = bons/q.elements.length;
   }
-  else if(q.type==='point'){ const r=j.rep, z=q.zone, m=1.5; frac = (r && typeof r==='object' && r.x>=z[0]-m && r.x<=z[2]+m && r.y>=z[1]-m && r.y<=z[3]+m)?1:0; }
+  else if(q.type==='point'){ const r=j.rep, m=1.5; frac = (r && typeof r==='object' && q.zones.some(z=>r.x>=z[0]-m && r.x<=z[2]+m && r.y>=z[1]-m && r.y<=z[3]+m))?1:0; }
   else if(q.type==='nombre'){ const v=Number(j.rep); frac = (!isNaN(v) && Math.abs(v-q.reponse) <= q.tolerance+1e-9)?1:0; }
   j.ok = frac===1; j.pts = Math.round(1000*frac*facteurVitesse(j.tRep||Date.now()));
 }
@@ -3430,7 +3453,10 @@ function dessinerSaisieEquipes(revele){
     html+=A.equipes.map(e=>`<div class="eq"><span class="n">${e.av} ${esc(e.nom)}</span><span style="font-size:24px">${e.ok?'✅':'❌'}</span></div>`).join('')+'</div></div>';
     z.innerHTML=html;
   } else {
-    z.innerHTML='<div class="carte" style="padding:10px"><p class="info" style="margin:0">Les équipes notent leur réponse sur une ardoise. À la fin du temps, tu indiques qui a juste.</p></div>';
+    A.equipes.forEach((e,k)=>{ html+=`<div class="eq"><span class="n">${e.av} ${esc(e.nom)}</span><button class="mini ${e.tRep?'on':''}" data-e="${k}">${e.tRep?'✋ '+Math.max(0,Math.ceil((A.fin-e.tRep)/1000))+' s':'✋ A répondu'}</button></div>`; });
+    html+='</div><p class="info" style="margin:6px 0 0">Les équipes notent leur réponse sur une ardoise et la lèvent : clique « A répondu » (bonus de rapidité). À la fin du temps, tu indiques qui a juste.</p></div>';
+    z.innerHTML=html;
+    z.querySelectorAll('button[data-e]').forEach(b=>b.onclick=()=>{ const e=A.equipes[+b.dataset.e]; if(!e.tRep) e.tRep=Date.now(); dessinerSaisieEquipes(false); });
   }
 }
 function finQuestion(){
@@ -3459,8 +3485,7 @@ function texteCorrection(){
 function classementJoueurs(){ return [...A.joueurs.values()].sort((a,b)=>b.score-a.score); }
 function voirClassement(){
   if(A.mode==='ecran'){ // points des équipes
-    const fv = 1000;
-    A.equipes.forEach(e=>{ e.dernierGain = e.ok ? fv : 0; e.score += e.dernierGain; });
+    A.equipes.forEach(e=>{ e.dernierGain = e.ok ? Math.round(1000*facteurVitesse(e.tRep||A.fin)) : 0; e.score += e.dernierGain; });
   }
   A.phase='classement';
   const l = A.mode==='tel' ? classementJoueurs() : [...A.equipes].sort((a,b)=>b.score-a.score);
