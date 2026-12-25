@@ -3748,7 +3748,8 @@ const REGLES={
   rapide:{sorte:'bonus',ico:'⚡',nom:'Le plus rapide',quand:'toujours',modes:['tel','ecran'],txt:`Le premier à donner la bonne réponse gagne + ${BONUS_RAPIDE} points.`},
   bloquer:{sorte:'malus',ico:'🚫',nom:'Vote pour bloquer',quand:'hasard',modes:['tel'],txt:'Tout le monde vote : le joueur le plus désigné ne peut pas répondre à la question suivante (à partir de 3 joueurs).'},
   inverse:{sorte:'malus',ico:'🙃',nom:'Écran à l\'envers',quand:'hasard',modes:['tel'],txt:'3 joueurs tirés au sort ont leur téléphone à l\'envers pendant une question.'},
-  givre:{sorte:'malus',ico:'🧊',nom:'Givre',quand:'hasard',modes:['tel'],txt:`3 joueurs tirés au sort ont leur écran gelé pendant les ${GIVRE} premières secondes de la question.`},
+  givre:{sorte:'malus',ico:'🧊',nom:'Givre 3 joueurs',quand:'hasard',modes:['tel'],txt:`3 joueurs tirés au sort ont leur écran gelé pendant les ${GIVRE} premières secondes de la question.`},
+  givre2:{sorte:'malus',ico:'🧊',nom:'Givre 2 joueurs',quand:'hasard',modes:['tel'],txt:`2 joueurs tirés au sort ont leur écran gelé pendant les ${GIVRE} premières secondes de la question.`},
   court:{sorte:'malus',ico:'⏱️',nom:'Temps réduit',quand:'hasard',modes:['tel','ecran'],txt:'Tout le monde a 2 fois moins de temps pour répondre à la question.'},
   erreur:{sorte:'malus',ico:'💥',nom:'Mauvaise réponse',quand:'toujours',modes:['tel','ecran'],txt:`Une réponse fausse fait perdre ${PENALITE_ERREUR} points. Ne pas répondre ne coûte rien. Ne compte pas pour les puzzles.`},
 };
@@ -3902,7 +3903,8 @@ const SURPRISES={
   double_question:{ico:'🎯',titre:'Quitte ou double !',texte:'Voici la question, sans les réponses. Doublez vos points ? Juste = points × 2. Faux = − '+PENALITE_PARI+' points.',temps:20},
   or:{ico:'🌟',titre:'Question en or !',texte:'La prochaine question rapporte 2 fois plus de points à tout le monde.',temps:5},
   pouce:{ico:'🛟',titre:'Coup de pouce !',texte:'Les derniers du classement auront 2 mauvaises réponses en moins sur leur téléphone…',temps:4},
-  givre:{ico:'🧊',titre:'Givre !',texte:'Des joueurs tirés au sort auront leur écran gelé pendant '+GIVRE+' secondes…',temps:4},
+  givre:{ico:'🧊',titre:'Givre !',texte:'3 joueurs tirés au sort auront leur écran gelé pendant '+GIVRE+' secondes…',temps:4},
+  givre2:{ico:'🧊',titre:'Givre !',texte:'2 joueurs tirés au sort auront leur écran gelé pendant '+GIVRE+' secondes…',temps:4},
   court:{ico:'⏱️',titre:'Temps réduit !',texte:'Pour la prochaine question, vous avez 2 fois moins de temps.',temps:5},
 };
 function actifs(){ return [...A.joueurs.values()].filter(j=>j.conn); }
@@ -3920,7 +3922,7 @@ function lancerSurprise(t){
   $('#surEnonce').style.display = t==='double_question'?'':'none'; $('#surEnonce').textContent=A.q.texte;
   $('#btnSurSuite').textContent='Continuer ▶';
   if(t==='inverse'){ const l=actifs(); melanger(l).slice(0,Math.min(3,Math.max(1,l.length-1))).forEach(j=>j.inverse=true); }
-  if(t==='givre') melanger(actifs()).slice(0,Math.min(3,Math.max(1,actifs().length-1))).forEach(j=>j.gel=true);
+  if(t==='givre'||t==='givre2') melanger(actifs()).slice(0,Math.min(t==='givre2'?2:3,Math.max(1,actifs().length-1))).forEach(j=>j.gel=true);
   if(t==='pouce'){ const l=classementJoueurs().filter(j=>j.conn); l.slice(-Math.min(3,l.length-1)).forEach(j=>j.pouce=true);
     const f=A.q.options.map((_,i)=>i).filter(i=>!A.q.bonnes.includes(i)); A.retires=melanger(f).slice(0,2); }
   if(t==='or') A.or=true; if(t==='court') A.court=true;
@@ -3953,7 +3955,7 @@ function finSurprise(){
       txt=`🚫 ${j.av} ${j.nom} est bloqué(e) pour cette question ! (${max} vote${max>1?'s':''})`; }
     else txt='Personne n\'a voté : personne n\'est bloqué.';
   } else if(s.type==='inverse') txt='🙃 Écran à l\'envers pour : '+[...A.joueurs.values()].filter(j=>j.inverse).map(j=>j.av+' '+j.nom).join(', ');
-  else if(s.type==='givre') txt='🧊 Écran gelé pour : '+[...A.joueurs.values()].filter(j=>j.gel).map(j=>j.av+' '+j.nom).join(', ');
+  else if(s.type==='givre'||s.type==='givre2') txt='🧊 Écran gelé pour : '+[...A.joueurs.values()].filter(j=>j.gel).map(j=>j.av+' '+j.nom).join(', ');
   else if(s.type==='pouce') txt='🛟 Coup de pouce pour : '+[...A.joueurs.values()].filter(j=>j.pouce).map(j=>j.av+' '+j.nom).join(', ');
   else if(s.type==='or') txt='🌟 Bonne réponse = points × 2 !';
   else if(s.type==='court') txt='⏱️ Tenez-vous prêts !';
